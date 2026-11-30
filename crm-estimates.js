@@ -28,9 +28,9 @@
  `;document.head.appendChild(css);
  function ensure(){
   const s=$('calc');if(!s)return;
-  s.innerHTML=`<div class="head"><div><h1>Просчёты мебели</h1><div class="muted">Расчёт материалов, кромки, фурнитуры и стоимости по деталям</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="cWardrobe">▦ Конструктор шкафа</button><button class="btn primary" id="cNew">＋ Новый просчёт</button></div></div>
+  s.innerHTML=`<div class="head"><div><h1>Просчёты мебели</h1><div class="muted">Расчёт материалов, кромки, фурнитуры и стоимости по деталям</div></div><button class="btn primary" id="cNew">＋ Новый просчёт</button></div>
   <div class="panel"><div class="c-toolbar"><input id="cSearch" placeholder="Поиск по клиенту или изделию"><button class="btn" id="cRefresh">Обновить</button></div><div id="cRows" class="c-list">Загрузка…</div></div>
-  <div class="c-modal" id="cModal"><div class="c-panel"><div class="head"><div><div class="small" id="cNo">НОВЫЙ ПРОСЧЁТ</div><h2>Расчёт мебели</h2></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" id="cPrint">Печать / PDF</button><button class="btn" id="cClose">Закрыть ✕</button></div></div>
+  <div class="c-modal" id="cModal"><div class="c-panel"><div class="head"><div><div class="small" id="cNo">НОВЫЙ ПРОСЧЁТ</div><h2>Расчёт мебели</h2></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="cWardrobe">▦ Конструктор шкафа</button><button type="button" class="btn primary" id="cPrint">Печать / PDF</button><button class="btn" id="cClose">Закрыть ✕</button></div></div>
   <form id="cForm"><input type="hidden" name="id"><div class="c-grid">
   <label>Клиент *<input name="client_name" required></label><label>Название изделия *<input name="title" required placeholder="Кухня, шкаф, гардеробная"></label>
   <label>Привязать к заказу<select name="order_id"><option value="">Без привязки</option></select></label><label>Связанный замер<select name="measurement_id"><option value="">Не выбран</option></select></label>
