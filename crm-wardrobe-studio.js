@@ -89,7 +89,24 @@ function snapshotAll(){if(activeCabinet<cabinets.length)cabinets[activeCabinet]=
 function buildRows(){var all=snapshotAll(),rows=[];all.forEach(function(c,index){var W=c.width,H=c.height,D=c.depth,t=16,prefix='Шкаф '+(index+1)+' — ';function add(name,mat,w,h,q,edge){var ww=Math.max(1,Math.round(w)),hh=Math.max(1,Math.round(h));rows.push({item_name:prefix+name,material:mat,width_mm:ww,height_mm:hh,quantity:q,edge_m:edge?Number((2*(ww+hh)*q/1000).toFixed(3)):0,material_price_m2:0});}add('Боковина корпуса','ЛДСП 16 мм',D,H,2,true);add('Крышка корпуса','ЛДСП 16 мм',W-2*t,D,1,true);add('Дно корпуса','ЛДСП 16 мм',W-2*t,D,1,true);add('Задняя стенка',c.backMat||'ХДФ 3 мм',W,H,1,false);var sectionWidth=(W-2*t-(c.sections-1)*t)/c.sections;for(var s=0;s<c.sections-1;s++)add('Внутренняя перегородка '+(s+1),'ЛДСП 16 мм',D,H-2*t,1,true);(c.parts||[]).forEach(function(p){if(p.type==='shelf')add('Полка','ЛДСП 16 мм',p.w,p.depth,1,true);else if(p.type==='drawer'){add('Фасад ящика','ЛДСП 16 мм',p.w,p.h,1,true);add('Детали короба ящика','ЛДСП 16 мм',p.depth,p.h,2,true);}else add('Перегородка','ЛДСП 16 мм',p.depth,p.h,1,true);});if(c.doors>0){var facadeH=c.doorMode==='partial'?Math.max(100,Math.min(H-4,Number(c.doorHeight)||1200)):H-6;add((c.doorMode==='partial'?'Фасад распашной частичный — ':'Фасад распашной — ')+(c.doorMat||'Облицовка не выбрана'),c.doorMat,(W-(c.doors+1)*3)/c.doors,facadeH,c.doors,true);}});return rows;}
 function capturePreview(){try{if(!renderer||!scene||!camera)return '';renderer.render(scene,camera);var source=renderer.domElement,w=720,h=Math.max(1,Math.round(720*source.height/source.width)),canvas=document.createElement('canvas');canvas.width=720;canvas.height=Math.min(520,h);var ctx=canvas.getContext('2d');if(!ctx)return '';ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);var scale=Math.min(canvas.width/source.width,canvas.height/source.height),dw=source.width*scale,dh=source.height*scale;ctx.drawImage(source,(canvas.width-dw)/2,(canvas.height-dh)/2,dw,dh);return canvas.toDataURL('image/jpeg',0.82);}catch(err){console.warn('Не удалось получить изображение 3D-модели:',err);return '';}}
 function apply(){var rows=buildRows();if(!rows.length){alert('Добавьте шкаф или элементы наполнения.');return;}window.dispatchEvent(new CustomEvent('crm:wardrobe-generated',{detail:{title:'Шкафы: '+cabinets.length,items:rows,sketches:snapshotAll(),previewImage:capturePreview()}}));close();}
-function open(){ensure();parts=[];cabinets=[];activeCabinet=0;selectedPart=null;doorCount=3;showDoors=true;$('wbW').value=600;$('wbH').value=2400;$('wbD').value=600;$('wbN').value=3;$('wbDoors').value=3;$('wbDoorMat').value='ФАСАДЫ ПВХ ПЛЕНКА ОТ:';$('wbBackMat').value='ХДФ 3 мм';lastDims={W:600,H:2400,D:600};if(!threeReady)init3D();syncDimensions();renderCabinetList();render3D();$('wbModal').classList.add('open');requestAnimationFrame(function(){resize3D();cameraPreset('iso');});}
+var threeLoadPromise=null;
+function loadThree(){
+ if(window.THREE)return Promise.resolve();
+ if(threeLoadPromise)return threeLoadPromise;
+ threeLoadPromise=new Promise(function(resolve,reject){
+  var script=document.createElement('script');
+  script.src='https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js';
+  script.async=true;
+  script.onload=function(){resolve();};
+  script.onerror=function(){threeLoadPromise=null;reject(new Error('Не удалось загрузить Three.js'));};
+  document.head.appendChild(script);
+ });
+ return threeLoadPromise;
+}
+function open(){ensure();parts=[];cabinets=[];activeCabinet=0;selectedPart=null;doorCount=3;showDoors=true;$('wbW').value=600;$('wbH').value=2400;$('wbD').value=600;$('wbN').value=3;$('wbDoors').value=3;$('wbDoorMat').value='ФАСАДЫ ПВХ ПЛЕНКА ОТ:';$('wbBackMat').value='ХДФ 3 мм';lastDims={W:600,H:2400,D:600};syncDimensions();renderCabinetList();$('wbModal').classList.add('open');
+ if(window.THREE){if(!threeReady)init3D();render3D();requestAnimationFrame(function(){resize3D();cameraPreset('iso');});}
+ else{$('wbSceneError').style.display='flex';$('wbSceneError').textContent='Загружаем 3D-конструктор…';loadThree().then(function(){if(!$('wbModal')||!$('wbModal').classList.contains('open'))return;init3D();render3D();requestAnimationFrame(function(){resize3D();cameraPreset('iso');});}).catch(function(err){$('wbSceneError').style.display='flex';$('wbSceneError').textContent='Не удалось загрузить 3D-библиотеку. Проверьте интернет и откройте конструктор снова.';console.error(err);});}
+}
 function close(){if($('wbModal'))$('wbModal').classList.remove('open');}
 window.openWardrobeBuilder=open;
 window.addEventListener('crm:open-wardrobe-builder',open);
