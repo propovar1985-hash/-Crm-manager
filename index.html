@@ -1501,5 +1501,41 @@ window.__fullOrdersModuleEmbedded=true;
 <script src="./crm-wardrobe-studio.js?v=partial-facade-height-027"></script>
 <script src="./crm-suppliers.js?v=syntax-fix-de01e3b"></script>
 <script>if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('SW registration:',e)));}</script>
+
+<script>
+/* Не закрывать диалоги при выделении текста перетаскиванием мышью.
+   Закрытие по фону разрешено только при обычном клике, начатом и законченном на фоне. */
+(function(){
+  let start=null;
+  let dragged=false;
+  document.addEventListener('pointerdown',function(e){
+    const backdrop=e.target.closest('.modal,.contact-sheet-backdrop');
+    start={backdrop,insideDialog:!!e.target.closest('.dialog,.contact-sheet,.order-drawer-panel'),x:e.clientX,y:e.clientY,pointerId:e.pointerId};
+    dragged=false;
+  },true);
+  document.addEventListener('pointermove',function(e){
+    if(!start||e.pointerId!==start.pointerId)return;
+    if(Math.abs(e.clientX-start.x)>5||Math.abs(e.clientY-start.y)>5)dragged=true;
+  },true);
+  document.addEventListener('pointerup',function(e){
+    if(!start||e.pointerId!==start.pointerId)return;
+    const selection=window.getSelection?.();
+    const hasSelection=!!selection&&!selection.isCollapsed;
+    const wasDrag=dragged||hasSelection||start.insideDialog;
+    if(wasDrag){
+      document.querySelectorAll('.modal.open').forEach(el=>el.dataset.preventBackdropClose='1');
+      document.querySelectorAll('.contact-sheet-backdrop.open').forEach(el=>el.dataset.preventBackdropClose='1');
+      setTimeout(()=>document.querySelectorAll('[data-prevent-backdrop-close="1"]').forEach(el=>delete el.dataset.preventBackdropClose),450);
+    }
+    start=null;dragged=false;
+  },true);
+  document.addEventListener('click',function(e){
+    const backdrop=e.target.closest('.modal,.contact-sheet-backdrop');
+    if(!backdrop||e.target!==backdrop||backdrop.dataset.preventBackdropClose!=='1')return;
+    e.preventDefault();e.stopImmediatePropagation();
+    delete backdrop.dataset.preventBackdropClose;
+  },true);
+})();
+</script>
 </body>
 </html>
