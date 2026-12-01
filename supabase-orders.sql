@@ -88,15 +88,38 @@ on public.furniture_order_events for insert to authenticated with check (true);
 -- Автонумерация при сохранении нового заказа, если номер не указан вручную.
 create sequence if not exists public.furniture_order_number_seq;
 create or replace function public.assign_furniture_order_number()
-returns trigger language plpgsql as $$
+returns trigger
+language plpgsql
+as $
+declare
+  v_next bigint;
 begin
   if new.order_no is null or btrim(new.order_no) = '' then
-    new.order_no := 'ММ-' || to_char(now(), 'YYYY') || '-' ||
-      lpad(nextval('public.furniture_order_number_seq')::text, 5, '0');
+    -- Сериализуем выдачу номера, чтобы два одновременных сохранения
+    -- не получили одинаковое имя.
+    perform pg_advisory_xact_lock(741852, 1);
+
+    -- Берём максимум существующего номера строго в формате «СС 25».
+    -- Используются именно кириллические буквы «СС».
+    select coalesce(
+      max(substring(order_no from '^СС ([0-9]+)
+
+drop trigger if exists furniture_order_number_trigger on public.furniture_orders;
+create trigger furniture_order_number_trigger
+before insert on public.furniture_orders
+for each row execute function public.assign_furniture_order_number();
+)::bigint),
+      0
+    ) + 1
+    into v_next
+    from public.furniture_orders;
+
+    new.order_no := 'СС ' || v_next::text;
   end if;
+
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists furniture_order_number_trigger on public.furniture_orders;
 create trigger furniture_order_number_trigger
