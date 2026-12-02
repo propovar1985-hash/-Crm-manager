@@ -500,8 +500,7 @@ $('clientForm').addEventListener('submit',async e=>{
       status:f.status||'Новый',
       manager:String(f.manager||'').trim()||null,
       address:String(f.address||'').trim()||null,
-      notes:String(f.notes||'').trim()||null,
-      updated_at:new Date().toISOString()
+      notes:String(f.notes||'').trim()||null
     };
     if(!row.full_name||!row.phone)throw new Error('Заполните ФИО и телефон.');
     let result;
