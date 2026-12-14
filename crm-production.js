@@ -29,6 +29,11 @@
  #production .prod-card .muted{font-size:12px;line-height:1.5}
  #production .prod-card select{margin-top:9px}
  #production .prod-card button{margin-top:8px}
+ #prodAccounts table{width:100%;border-collapse:collapse;min-width:850px;color:#172033}
+ #prodAccounts th,#prodAccounts td{padding:10px;border:1px solid #fff;text-align:left}
+ #prodAccounts th{background:#174b88;color:white}
+ #prodAccounts td:nth-child(1){background:#dbeafe;font-weight:700} #prodAccounts td:nth-child(2){background:#cffafe} #prodAccounts td:nth-child(3){background:#e0e7ff} #prodAccounts td:nth-child(4){background:#ede9fe} #prodAccounts td:nth-child(5){background:#fef08a} #prodAccounts td:nth-child(6){background:#bbf7d0} #prodAccounts td:nth-child(7){background:#fecaca}
+ #prodAccounts input{width:105px;max-width:100%;color:#172033;background:white}
  #production .prod-qc{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
  @media(max-width:700px){#production .prod-board{grid-template-columns:repeat(3,minmax(235px,1fr))}}
  `;
@@ -39,7 +44,7 @@
   <div class="panel"><div class="tools"><input id="prodSearch" placeholder="Поиск по номеру, клиенту, изделию"><select id="prodFilter" style="max-width:220px"><option value="">Все этапы</option>${steps.map(x=>`<option>${esc(x)}</option>`).join('')}</select></div><div id="prodStats" class="muted"></div></div>
   <div class="prod-qc"><button class="btn" id="prodQcList">Открыть контроль качества</button><span class="muted">В производство попадают заказы, сохранённые в карточках заказов.</span></div>
   <div id="prodBoard" class="prod-board"><div class="panel">Загрузка…</div></div>
-  <div class="panel hidden" id="prodQcPanel"><h2>Контроль качества</h2><div id="prodQcRows"></div></div>`;
+  <div class="panel" id="prodAccounts" style="margin-top:20px;overflow:auto"></div><div class="panel hidden" id="prodQcPanel"><h2>Контроль качества</h2><div id="prodQcRows"></div></div>`;
   $('prodRefresh').onclick=load;
   $('prodSearch').oninput=render;
   $('prodFilter').onchange=render;
@@ -48,7 +53,7 @@
  async function load(){
   const {data,error}=await db.from('furniture_orders').select('id,order_no,title,client_name,stage,manager,production_stage,production_start,production_due,quality_notes,due_date').order('created_at',{ascending:false});
   if(error){$('prodBoard').innerHTML=`<div class="panel error">Ошибка: ${esc(error.message)}. Проверьте SQL-миграцию.</div>`;return;}
-  rows=(data||[]).filter(o=>o.stage==='Производство'); render();
+  rows=(data||[]).filter(o=>o.stage==='Производство'); render(); await accounts();
  }
  function render(){
   const q=($('prodSearch')?.value||'').toLocaleLowerCase('ru'),f=$('prodFilter')?.value||'';
@@ -89,6 +94,19 @@
    col.addEventListener('dragleave',e=>{if(!col.contains(e.relatedTarget))col.classList.remove('drop-target');});
    col.addEventListener('drop',async e=>{e.preventDefault();col.classList.remove('drop-target');const id=e.dataTransfer.getData('text/plain');if(id)await move(id,col.dataset.prodDrop);});
   });
+ }
+ async function accounts(){
+ const root=$('prodAccounts');if(!root)return;
+ const {data,error}=await db.rpc('production_portal_v2');
+ if(error||!data?.admin){root.textContent=error?.message||'Нет доступа';return}
+ const fmt=n=>Number(n).toLocaleString('ru-RU',{maximumFractionDigits:2});
+ root.innerHTML='<h2>Расчёты с производством</h2><table><thead><tr>'+['Заказ','Плановая готовность','Материалы, ₽','Производство, ₽','К оплате, ₽','Оплачено, ₽','Остаток, ₽','Действие'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody></tbody></table><p data-total></p><p role="status"></p>';
+ const body=root.querySelector('tbody');const status=root.querySelector('[role=status]');
+ function totals(){let sum=0,paid=0;for(const tr of body.rows){const v=k=>Number(tr.querySelector('[name='+k+']').value)||0;const a=v('materials')+v('labor'),p=v('paid');tr.cells[4].textContent=fmt(a);tr.cells[6].textContent=fmt(a-p);sum+=a;paid+=p}root.querySelector('[data-total]').textContent='К оплате: '+fmt(sum)+' ₽ · Оплачено: '+fmt(paid)+' ₽ · Осталось: '+fmt(Math.max(0,sum-paid))+' ₽ · Аванс: '+fmt(Math.max(0,paid-sum))+' ₽'}
+ for(const o of data.orders||[]){const tr=body.insertRow();tr.insertCell().textContent=[o.order_no,o.title].filter(Boolean).join(' — ');tr.insertCell().textContent=o.production_due?o.production_due.split('-').reverse().join('.'):'—';
+ function field(k){const i=document.createElement('input');i.type='number';i.min='0';i.step='0.01';i.name=k;i.value=o[k]??'';i.oninput=totals;tr.insertCell().append(i)}
+ field('materials');field('labor');tr.insertCell();field('paid');tr.insertCell();const b=document.createElement('button');b.className='btn';b.textContent='Сохранить';tr.insertCell().append(b);b.onclick=async()=>{const inputs=[...tr.querySelectorAll('input')];if(inputs.some(i=>!i.checkValidity())){status.textContent='Проверьте суммы';return}b.disabled=true;try{const values={order_id:o.id};for(const i of inputs)values[i.name]=i.value===''?null:Number(i.value);const {error}=await db.from('production_settlements').upsert(values);status.textContent=error?error.message:'Сохранено';}finally{b.disabled=false}}}
+ totals();
  }
  function edit(id){
   const o=rows.find(x=>String(x.id)===id);if(!o)return;
