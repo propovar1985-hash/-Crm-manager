@@ -6,9 +6,9 @@
  'use strict';
  const $=id=>document.getElementById(id);
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const steps=['Не запущено','Подготовка документации','Раскрой','Кромление','Присадка','Фрезеровка','Изготовление фасадов','Сборка','Контроль качества','Упаковка','Готово к доставке'];
+ const steps=['Не запущено','Запущено','Готово'];
  let rows=[];
- const stageOf=o=>o.production_stage==='Готово'?'Готово к доставке':(steps.includes(o.production_stage)?o.production_stage:steps[0]);
+ const stageOf=o=>['Готово','Готово к доставке'].includes(o.production_stage)?'Готово':(!o.production_stage||o.production_stage==='Не запущено'?'Не запущено':'Запущено');
  const css=document.createElement('style');
  css.textContent=`
  #production .prod-board{display:grid;grid-template-columns:repeat(3,minmax(230px,1fr));gap:12px;overflow:auto;align-items:start}
@@ -50,12 +50,12 @@
  async function load(){
   const {data,error}=await db.from('furniture_orders').select('id,order_no,title,client_name,stage,manager,production_stage,production_start,production_due,quality_notes,due_date').order('created_at',{ascending:false});
   if(error){$('prodBoard').innerHTML=`<div class="panel error">Ошибка: ${esc(error.message)}. Проверьте SQL-миграцию.</div>`;return;}
-  rows=data||[]; render();
+  rows=(data||[]).filter(o=>o.stage==='Производство'); render();
  }
  function render(){
   const q=($('prodSearch')?.value||'').toLocaleLowerCase('ru'),f=$('prodFilter')?.value||'';
   const list=rows.filter(o=>(!f||stageOf(o)===f)&&[o.order_no,o.title,o.client_name,o.manager].join(' ').toLocaleLowerCase('ru').includes(q));
-  $('prodStats').textContent=`Заказов: ${list.length} · В производстве: ${list.filter(x=>(x.production_stage||'')!=='Готово к доставке').length}`;
+  $('prodStats').textContent=`Заказов: ${list.length} · В производстве: ${list.filter(x=>stageOf(x)==='Запущено').length}`;
   $('prodBoard').innerHTML=steps.map(step=>{
    const group=list.filter(o=>stageOf(o)===step);
    return `<div class="prod-col" data-prod-drop="${esc(step)}"><div class="prod-col-head"><span>${esc(step)}</span><span>${group.length}</span></div>${group.map(o=>`<article class="prod-card" draggable="true" data-prod-drag="${esc(o.id)}">
@@ -113,11 +113,11 @@
   const {error}=await db.from('furniture_quality_checks').insert({order_id:id,result,notes,passed,checked_by:user?.id||null});
   if(error){alert('Не удалось сохранить проверку: '+error.message);return;}
   if(passed){
-   const {error:updateError}=await db.from('furniture_orders').update({production_stage:'Готово к доставке',quality_notes:notes,updated_at:new Date().toISOString()}).eq('id',id);
+   const {error:updateError}=await db.from('furniture_orders').update({production_stage:'Готово',quality_notes:notes,updated_at:new Date().toISOString()}).eq('id',id);
    if(updateError)alert('Проверка сохранена, но этап заказа не обновлён: '+updateError.message);
-   else await db.from('furniture_production_events').insert({order_id:id,stage:'Готово к доставке',details:'Контроль качества пройден. '+notes,created_by:user?.id||null});
+   else await db.from('furniture_production_events').insert({order_id:id,stage:'Готово',details:'Контроль качества пройден. '+notes,created_by:user?.id||null});
   } else {
-   await db.from('furniture_orders').update({production_stage:'Контроль качества',quality_notes:notes,updated_at:new Date().toISOString()}).eq('id',id);
+   await db.from('furniture_orders').update({production_stage:'Запущено',quality_notes:notes,updated_at:new Date().toISOString()}).eq('id',id);
   }
   await load(); alert('Результат контроля качества сохранён.');
  }
