@@ -6,8 +6,9 @@
  'use strict';
  const $=id=>document.getElementById(id);
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const steps=['Подготовка документации','Раскрой','Кромление','Присадка','Фрезеровка','Изготовление фасадов','Сборка','Контроль качества','Упаковка','Готово к доставке'];
+ const steps=['Не запущено','Подготовка документации','Раскрой','Кромление','Присадка','Фрезеровка','Изготовление фасадов','Сборка','Контроль качества','Упаковка','Готово к доставке'];
  let rows=[];
+ const stageOf=o=>o.production_stage==='Готово'?'Готово к доставке':(steps.includes(o.production_stage)?o.production_stage:steps[0]);
  const css=document.createElement('style');
  css.textContent=`
  #production .prod-board{display:grid;grid-template-columns:repeat(3,minmax(230px,1fr));gap:12px;overflow:auto;align-items:start}
@@ -53,19 +54,20 @@
  }
  function render(){
   const q=($('prodSearch')?.value||'').toLocaleLowerCase('ru'),f=$('prodFilter')?.value||'';
-  const list=rows.filter(o=>(!f||(o.production_stage||steps[0])===f)&&[o.order_no,o.title,o.client_name,o.manager].join(' ').toLocaleLowerCase('ru').includes(q));
+  const list=rows.filter(o=>(!f||stageOf(o)===f)&&[o.order_no,o.title,o.client_name,o.manager].join(' ').toLocaleLowerCase('ru').includes(q));
   $('prodStats').textContent=`Заказов: ${list.length} · В производстве: ${list.filter(x=>(x.production_stage||'')!=='Готово к доставке').length}`;
   $('prodBoard').innerHTML=steps.map(step=>{
-   const group=list.filter(o=>(o.production_stage||steps[0])===step);
+   const group=list.filter(o=>stageOf(o)===step);
    return `<div class="prod-col" data-prod-drop="${esc(step)}"><div class="prod-col-head"><span>${esc(step)}</span><span>${group.length}</span></div>${group.map(o=>`<article class="prod-card" draggable="true" data-prod-drag="${esc(o.id)}">
     <h3>${esc(o.order_no||'Заказ')} — ${esc(o.title||'Без названия')}</h3>
     <div>${esc(o.client_name||'Клиент не указан')}</div>
     <div class="muted">Ответственный: ${esc(o.manager||'—')}<br>Срок: ${esc(o.production_due||o.due_date||'не задан')}</div>
-    <select data-stage="${esc(o.id)}">${steps.map(x=>`<option ${x=== (o.production_stage||steps[0])?'selected':''}>${esc(x)}</option>`).join('')}</select>
-    <button class="btn" data-qc="${esc(o.id)}">Контроль качества</button>
+    <select data-stage="${esc(o.id)}">${steps.map(x=>`<option ${x===stageOf(o)?'selected':''}>${esc(x)}</option>`).join('')}</select>
+    <button class="btn" data-prod-edit="${esc(o.id)}">Редактировать</button>\n    <button class="btn" data-qc="${esc(o.id)}">Контроль качества</button>
    </article>`).join('')||'<div class="muted small">Нет заказов</div>'}</div>`;
   }).join('');
   $('prodBoard').querySelectorAll('[data-stage]').forEach(el=>el.onchange=()=>move(el.dataset.stage,el.value));
+  $('prodBoard').querySelectorAll('[data-prod-edit]').forEach(el=>el.onclick=()=>edit(el.dataset.prodEdit));
   $('prodBoard').querySelectorAll('[data-qc]').forEach(el=>el.onclick=()=>qcPrompt(el.dataset.qc));
   $('prodBoard').querySelectorAll('[data-prod-drag]').forEach(card=>{
    card.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',card.dataset.prodDrag);e.dataTransfer.effectAllowed='move';card.classList.add('dragging');});
@@ -76,6 +78,24 @@
    col.addEventListener('dragleave',e=>{if(!col.contains(e.relatedTarget))col.classList.remove('drop-target');});
    col.addEventListener('drop',async e=>{e.preventDefault();col.classList.remove('drop-target');const id=e.dataTransfer.getData('text/plain');if(id)await move(id,col.dataset.prodDrop);});
   });
+ }
+ function edit(id){
+  const o=rows.find(x=>String(x.id)===id);if(!o)return;
+  const dialog=document.createElement('dialog');
+  dialog.style.cssText='width:min(440px,90vw);max-height:85vh;overflow:auto;border:1px solid #ccc;border-radius:12px;padding:20px';
+  dialog.innerHTML=`<form><h2>Редактирование производства</h2><p>${esc(o.order_no)} — ${esc(o.title)}</p><label>Ответственный<input name="manager" value="${esc(o.manager)}"></label><label>Дата запуска<input type="date" name="production_start" value="${esc(o.production_start)}"></label><label>Плановая готовность<input type="date" name="production_due" value="${esc(o.production_due)}"></label><label>Этап<select name="production_stage">${steps.map(x=>`<option ${x===stageOf(o)?'selected':''}>${esc(x)}</option>`).join('')}</select></label><label>Комментарий / контроль качества<textarea name="quality_notes">${esc(o.quality_notes)}</textarea></label><p role="alert"></p><button class="btn primary" type="submit">Сохранить</button> <button class="btn" type="button" data-cancel>Отмена</button></form>`;
+  document.body.appendChild(dialog);const form=dialog.querySelector('form');
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  form.querySelector('[data-cancel]').onclick=()=>dialog.close();
+  form.onsubmit=async e=>{
+   e.preventDefault();const button=form.querySelector('[type=submit]');button.disabled=true;
+   try{const values=Object.fromEntries(new FormData(form));for(const k of ['production_start','production_due'])values[k]=values[k]||null;
+    const {data,error}=await db.from('furniture_orders').update({...values,updated_at:new Date().toISOString()}).eq('id',id).select('id');
+    if(error||!data?.length)throw new Error(error?.message||'Нет доступа к изменению заказа');
+    dialog.close();await load();
+   }catch(error){form.querySelector('[role=alert]').textContent=error.message;button.disabled=false;}
+  };
+  dialog.showModal();
  }
  async function move(id,stage){
   const {data:{user}}=await db.auth.getUser();
