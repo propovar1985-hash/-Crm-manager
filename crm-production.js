@@ -11,14 +11,17 @@
  const stageOf=o=>['Готово','Готово к доставке'].includes(o.production_stage)?'Готово':(!o.production_stage||o.production_stage==='Не запущено'?'Не запущено':'Запущено');
  const css=document.createElement('style');
  css.textContent=`
- #production .prod-board{display:grid;grid-template-columns:repeat(3,minmax(230px,1fr));gap:12px;overflow:auto;align-items:start}
+ #production .prod-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;overflow:auto;align-items:start}
  #production .prod-col{border:1px solid var(--prod-border,#dfe6ef);background:var(--prod-bg,#eaf0f7);border-radius:12px;padding:10px;min-height:190px;transition:background .15s,border-color .15s}
- #production .prod-col:nth-child(1){--prod-bg:rgba(239,68,68,.16);--prod-border:#ef4444;--prod-accent:#b91c1c}
- #production .prod-col:nth-child(2){--prod-bg:rgba(59,130,246,.16);--prod-border:#3b82f6;--prod-accent:#1d4ed8}
- #production .prod-col:nth-child(3){--prod-bg:rgba(34,197,94,.16);--prod-border:#22c55e;--prod-accent:#15803d}
- #production .prod-col-head{color:var(--prod-accent);border-bottom:2px solid var(--prod-border)}
- #production .prod-handle{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;padding:10px 0;color:var(--prod-accent);font-weight:600}
- #production .prod-col.drop-target{outline:2px dashed var(--blue);outline-offset:-4px;background:#e4edff}
+ #production .prod-col:nth-child(1){--prod-bg:rgba(59,130,246,.34);--prod-border:rgba(59,130,246,.58)}
+ #production .prod-col:nth-child(2){--prod-bg:rgba(245,158,11,.35);--prod-border:rgba(245,158,11,.60)}
+ #production .prod-col:nth-child(3){--prod-bg:rgba(22,163,74,.34);--prod-border:rgba(22,163,74,.58)}
+ #production .prod-col-head{color:#171717}
+ #production .prod-col-head span:last-child{background:#ffffffb8;border-radius:20px;min-width:23px;text-align:center;padding:2px 6px;font-size:11px}
+ #production .prod-card{touch-action:pan-x pan-y;transition:box-shadow .15s,transform .15s}
+ #production .prod-card:hover{box-shadow:0 7px 18px #172b4d18;border-color:#9aafca}
+ #production .prod-card h3{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+ #production .prod-col.drop-target{outline:2px dashed #315f9f;outline-offset:-4px;filter:saturate(1.25);box-shadow:inset 0 0 0 999px #ffffff25}
  #production .prod-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;cursor:grab;box-shadow:0 1px 2px #1522380a}
  #production .prod-card.dragging{opacity:.45}
  #production .prod-col-head{font-size:13px;font-weight:750;display:flex;justify-content:space-between;gap:8px;padding:3px 3px 8px}
@@ -27,7 +30,7 @@
  #production .prod-card select{margin-top:9px}
  #production .prod-card button{margin-top:8px}
  #production .prod-qc{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
- @media(max-width:700px){#production .prod-board{grid-template-columns:repeat(3,260px)}}
+ @media(max-width:700px){#production .prod-board{grid-template-columns:repeat(3,minmax(235px,1fr))}}
  `;
  document.head.appendChild(css);
  function ensure(){
@@ -54,7 +57,7 @@
   $('prodBoard').innerHTML=steps.map(step=>{
    const group=list.filter(o=>stageOf(o)===step);
    return `<div class="prod-col" data-prod-drop="${esc(step)}"><div class="prod-col-head"><span>${esc(step)}</span><span>${group.length}</span></div>${group.map(o=>`<article class="prod-card" draggable="true" data-prod-drag="${esc(o.id)}">
-    <div class="prod-handle" aria-label="Перетащить заказ">⠿ Перетащить</div><h3>${esc(o.order_no||'Заказ')} — ${esc(o.title||'Без названия')}</h3>
+    <h3>${esc(o.order_no||'Заказ')} — ${esc(o.title||'Без названия')}</h3>
     <div>${esc(o.client_name||'Клиент не указан')}</div>
     <div class="muted">Ответственный: ${esc(o.manager||'—')}<br>Срок: ${esc(o.production_due||o.due_date||'не задан')}</div>
     <select data-stage="${esc(o.id)}">${steps.map(x=>`<option ${x===stageOf(o)?'selected':''}>${esc(x)}</option>`).join('')}</select>
@@ -67,7 +70,7 @@
   $('prodBoard').querySelectorAll('[data-prod-drag]').forEach(card=>{
    card.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',card.dataset.prodDrag);e.dataTransfer.effectAllowed='move';card.classList.add('dragging');});
    card.addEventListener('dragend',()=>{card.classList.remove('dragging');document.querySelectorAll('#production .drop-target').forEach(c=>c.classList.remove('drop-target'));});
-   const handle=card.querySelector('.prod-handle');
+   const handle=card.querySelector('h3');
    let pointer=null, target=null, ghost=null, startX=0,startY=0;
    const board=$('prodBoard');
    const clear=()=>{target?.classList.remove('drop-target');target=null;ghost?.remove();ghost=null;card.classList.remove('dragging');pointer=null;};
