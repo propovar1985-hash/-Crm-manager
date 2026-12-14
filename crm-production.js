@@ -12,10 +12,10 @@
  const css=document.createElement('style');
  css.textContent=`
  #production .prod-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;overflow:auto;align-items:start}
- #production .prod-col{border:1px solid var(--prod-border,#dfe6ef);background:var(--prod-bg,#eaf0f7);border-radius:12px;padding:10px;min-height:190px;transition:background .15s,border-color .15s}
- #production .prod-col:nth-child(1){--prod-bg:rgba(59,130,246,.34);--prod-border:rgba(59,130,246,.58)}
- #production .prod-col:nth-child(2){--prod-bg:rgba(245,158,11,.35);--prod-border:rgba(245,158,11,.60)}
- #production .prod-col:nth-child(3){--prod-bg:rgba(22,163,74,.34);--prod-border:rgba(22,163,74,.58)}
+ #production .prod-col{border:1px solid var(--prod-border,#dfe6ef);background:var(--prod-bg,#eaf0f7)!important;border-radius:12px;padding:10px;min-height:190px;transition:background .15s,border-color .15s}
+ #production .prod-col:nth-child(1){--prod-bg:#b9d5fa;--prod-border:rgba(59,130,246,.58)}
+ #production .prod-col:nth-child(2){--prod-bg:#fbd79c;--prod-border:rgba(245,158,11,.60)}
+ #production .prod-col:nth-child(3){--prod-bg:#b6dfbf;--prod-border:rgba(22,163,74,.58)}
  #production .prod-col-head{color:#171717}
  #production .prod-col-head span:last-child{background:#ffffffb8;border-radius:20px;min-width:23px;text-align:center;padding:2px 6px;font-size:11px}
  #production .prod-card{touch-action:pan-x pan-y;transition:box-shadow .15s,transform .15s}
@@ -24,8 +24,8 @@
  #production .prod-col.drop-target{outline:2px dashed #315f9f;outline-offset:-4px;filter:saturate(1.25);box-shadow:inset 0 0 0 999px #ffffff25}
  #production .prod-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;cursor:grab;box-shadow:0 1px 2px #1522380a}
  #production .prod-card.dragging{opacity:.45}
- #production .prod-col-head{font-size:13px;font-weight:750;display:flex;justify-content:space-between;gap:8px;padding:3px 3px 8px}
- #production .prod-card h3{font-size:15px;margin:0 0 7px}
+ #production .prod-col-head{font-size:19px;font-weight:800;display:flex;justify-content:space-between;gap:8px;padding:3px 3px 8px}
+ #production .prod-card h3{font-size:19px;font-weight:800;margin:0 0 7px}
  #production .prod-card .muted{font-size:12px;line-height:1.5}
  #production .prod-card select{margin-top:9px}
  #production .prod-card button{margin-top:8px}
