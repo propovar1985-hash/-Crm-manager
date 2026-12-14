@@ -13,16 +13,11 @@
  css.textContent=`
  #production .prod-board{display:grid;grid-template-columns:repeat(3,minmax(230px,1fr));gap:12px;overflow:auto;align-items:start}
  #production .prod-col{border:1px solid var(--prod-border,#dfe6ef);background:var(--prod-bg,#eaf0f7);border-radius:12px;padding:10px;min-height:190px;transition:background .15s,border-color .15s}
- #production .prod-col:nth-child(1){--prod-bg:rgba(59,130,246,.10);--prod-border:rgba(59,130,246,.28)}
- #production .prod-col:nth-child(2){--prod-bg:rgba(16,185,129,.10);--prod-border:rgba(16,185,129,.28)}
- #production .prod-col:nth-child(3){--prod-bg:rgba(245,158,11,.11);--prod-border:rgba(245,158,11,.30)}
- #production .prod-col:nth-child(4){--prod-bg:rgba(139,92,246,.10);--prod-border:rgba(139,92,246,.28)}
- #production .prod-col:nth-child(5){--prod-bg:rgba(236,72,153,.09);--prod-border:rgba(236,72,153,.27)}
- #production .prod-col:nth-child(6){--prod-bg:rgba(6,182,212,.10);--prod-border:rgba(6,182,212,.28)}
- #production .prod-col:nth-child(7){--prod-bg:rgba(249,115,22,.10);--prod-border:rgba(249,115,22,.28)}
- #production .prod-col:nth-child(8){--prod-bg:rgba(168,85,247,.10);--prod-border:rgba(168,85,247,.28)}
- #production .prod-col:nth-child(9){--prod-bg:rgba(100,116,139,.11);--prod-border:rgba(100,116,139,.28)}
- #production .prod-col:nth-child(10){--prod-bg:rgba(132,204,22,.11);--prod-border:rgba(132,204,22,.30)}
+ #production .prod-col:nth-child(1){--prod-bg:rgba(239,68,68,.16);--prod-border:#ef4444;--prod-accent:#b91c1c}
+ #production .prod-col:nth-child(2){--prod-bg:rgba(59,130,246,.16);--prod-border:#3b82f6;--prod-accent:#1d4ed8}
+ #production .prod-col:nth-child(3){--prod-bg:rgba(34,197,94,.16);--prod-border:#22c55e;--prod-accent:#15803d}
+ #production .prod-col-head{color:var(--prod-accent);border-bottom:2px solid var(--prod-border)}
+ #production .prod-handle{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;padding:10px 0;color:var(--prod-accent);font-weight:600}
  #production .prod-col.drop-target{outline:2px dashed var(--blue);outline-offset:-4px;background:#e4edff}
  #production .prod-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;cursor:grab;box-shadow:0 1px 2px #1522380a}
  #production .prod-card.dragging{opacity:.45}
@@ -59,7 +54,7 @@
   $('prodBoard').innerHTML=steps.map(step=>{
    const group=list.filter(o=>stageOf(o)===step);
    return `<div class="prod-col" data-prod-drop="${esc(step)}"><div class="prod-col-head"><span>${esc(step)}</span><span>${group.length}</span></div>${group.map(o=>`<article class="prod-card" draggable="true" data-prod-drag="${esc(o.id)}">
-    <h3>${esc(o.order_no||'Заказ')} — ${esc(o.title||'Без названия')}</h3>
+    <div class="prod-handle" aria-label="Перетащить заказ">⠿ Перетащить</div><h3>${esc(o.order_no||'Заказ')} — ${esc(o.title||'Без названия')}</h3>
     <div>${esc(o.client_name||'Клиент не указан')}</div>
     <div class="muted">Ответственный: ${esc(o.manager||'—')}<br>Срок: ${esc(o.production_due||o.due_date||'не задан')}</div>
     <select data-stage="${esc(o.id)}">${steps.map(x=>`<option ${x===stageOf(o)?'selected':''}>${esc(x)}</option>`).join('')}</select>
@@ -71,7 +66,20 @@
   $('prodBoard').querySelectorAll('[data-qc]').forEach(el=>el.onclick=()=>qcPrompt(el.dataset.qc));
   $('prodBoard').querySelectorAll('[data-prod-drag]').forEach(card=>{
    card.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',card.dataset.prodDrag);e.dataTransfer.effectAllowed='move';card.classList.add('dragging');});
-   card.addEventListener('dragend',()=>card.classList.remove('dragging'));
+   card.addEventListener('dragend',()=>{card.classList.remove('dragging');document.querySelectorAll('#production .drop-target').forEach(c=>c.classList.remove('drop-target'));});
+   const handle=card.querySelector('.prod-handle');
+   let pointer=null, target=null, ghost=null, startX=0,startY=0;
+   const board=$('prodBoard');
+   const clear=()=>{target?.classList.remove('drop-target');target=null;ghost?.remove();ghost=null;card.classList.remove('dragging');pointer=null;};
+   handle.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||pointer!==null)return;e.preventDefault();pointer=e.pointerId;startX=e.clientX;startY=e.clientY;handle.setPointerCapture(pointer);});
+   handle.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;if(!ghost&&Math.hypot(e.clientX-startX,e.clientY-startY)<8)return;
+    if(!ghost){ghost=card.cloneNode(true);ghost.style.cssText='position:fixed;z-index:99999;pointer-events:none;width:200px;opacity:.85;transform:translate(-50%,-30%);margin:0';document.body.appendChild(ghost);card.classList.add('dragging');}
+    ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';
+    const b=board.getBoundingClientRect();if(e.clientX>b.right-45)board.scrollLeft+=22;else if(e.clientX<b.left+45)board.scrollLeft-=22;
+    const next=document.elementFromPoint(e.clientX,e.clientY)?.closest('#production [data-prod-drop]');if(next!==target){target?.classList.remove('drop-target');target=next;target?.classList.add('drop-target');}
+   });
+   handle.addEventListener('pointerup',e=>{if(e.pointerId!==pointer)return;const stage=target?.dataset.prodDrop;clear();if(stage)move(card.dataset.prodDrag,stage);});
+   handle.addEventListener('pointercancel',clear);handle.addEventListener('lostpointercapture',clear);
   });
   $('prodBoard').querySelectorAll('[data-prod-drop]').forEach(col=>{
    col.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='move';col.classList.add('drop-target');});
@@ -99,8 +107,9 @@
  }
  async function move(id,stage){
   const {data:{user}}=await db.auth.getUser();
-  const {error}=await db.from('furniture_orders').update({production_stage:stage,updated_at:new Date().toISOString()}).eq('id',id);
-  if(error){alert('Не удалось изменить этап: '+error.message);load();return;}
+  if(!steps.includes(stage)||!rows.some(o=>String(o.id)===id))return;
+  const {data,error}=await db.from('furniture_orders').update({production_stage:stage,updated_at:new Date().toISOString()}).eq('id',id).eq('stage','Производство').select('id');
+  if(error||!data?.length){alert('Не удалось изменить этап: '+(error?.message||'Заказ недоступен'));load();return;}
   await db.from('furniture_production_events').insert({order_id:id,stage,details:'Этап производства изменён',created_by:user?.id||null});
   await load();
  }
