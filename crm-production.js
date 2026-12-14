@@ -31,7 +31,7 @@
  #production .prod-card button{margin-top:8px}
  #prodAccounts table{width:100%;border-collapse:collapse;min-width:850px;color:#172033}
  #prodAccounts th,#prodAccounts td{padding:10px;border:1px solid #fff;text-align:left}
- #prodAccounts th{background:#174b88;color:white}
+ #prodAccounts th{background:#b9dafa!important;color:#142b45!important;font:700 15px/1.35 system-ui,sans-serif!important;white-space:normal;padding:12px 10px}
  #prodAccounts td:nth-child(1){background:#dbeafe;font-weight:700} #prodAccounts td:nth-child(2){background:#cffafe} #prodAccounts td:nth-child(3){background:#e0e7ff} #prodAccounts td:nth-child(4){background:#ede9fe} #prodAccounts td:nth-child(5){background:#fef08a} #prodAccounts td:nth-child(6){background:#bbf7d0} #prodAccounts td:nth-child(7){background:#fecaca}
  #prodAccounts input{width:105px;max-width:100%;color:#172033;background:white}
  #production .prod-qc{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
