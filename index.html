@@ -349,6 +349,7 @@ input,select,textarea{padding:10px 11px;border:1px solid #d6deea;border-radius:8
   <button class="navbtn" data-tab="leads">◉ Сделки / воронка</button>
   <button class="navbtn" data-tab="orders">▤ Заказы</button>
   <button class="navbtn" data-tab="calendar">▦ Календарь</button>
+  <button class="navbtn" data-tab="production">⚙ Производство</button>
   <button class="navbtn" data-tab="measure">⌖ Замеры и проекты</button>
   <button class="navbtn" data-tab="calc">▱ Расчёты</button>
   <button class="navbtn" data-tab="settings">⚙ Настройки</button>
@@ -356,7 +357,6 @@ input,select,textarea{padding:10px 11px;border:1px solid #d6deea;border-radius:8
     <summary>⚙ Админ</summary>
     <div class="nav-group-items">
       <button class="navbtn" data-tab="suppliers">▧ Поставщики</button>
-      <button class="navbtn" data-tab="production">⚙ Производство</button>
       <button class="navbtn" data-tab="team">♧ Сотрудники</button>
     </div>
   </details>
@@ -1010,7 +1010,7 @@ try {
 }
 
 </script>
-<script src="./crm-production.js?v=drag-board-b7ac236"></script>
+<script src="./crm-production.js?v=production-edit-002"></script>
 <script src="./crm-rest.js"></script>
 <script>
 window.__fullOrdersModuleEmbedded=true;
@@ -1482,6 +1482,12 @@ window.__fullOrdersModuleEmbedded=true;
       if(!saved)return;
       applyOrder(side,saved.root);
       applyOrder(adminItems,saved.admin);
+      if(!localStorage.getItem("crm-production-menu-v2")){
+        const production=side.querySelector('[data-tab="production"]');
+        if(production)side.insertBefore(production,admin);
+        side.appendChild(admin);save();
+        localStorage.setItem("crm-production-menu-v2","1");
+      }
       side.appendChild(admin); // «Админ» всегда остаётся последним пунктом меню
     }catch(e){console.warn('Не удалось восстановить порядок меню:',e);}
   }
