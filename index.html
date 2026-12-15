@@ -465,7 +465,7 @@ async function initApp(){
     $('authGate').style.display='flex';
     const {data:roleData,error:roleError}=await db.rpc('production_portal_v2');
     if(roleError||typeof roleData?.admin!=='boolean')throw new Error('Не удалось подтвердить права доступа.');
-    if(!roleData.admin){location.replace('./production-employee.html?v=23');return;}
+    if(!roleData.admin){location.replace('./production-employee.html?v=24');return;}
     window.__crmAuthenticated=true;
     $('authGate').style.display='none';
     $('userEmail').textContent=session.user.email||'';
