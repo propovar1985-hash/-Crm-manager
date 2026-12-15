@@ -96,7 +96,7 @@
       <label>Столешница<input name="worktop"></label><label>Кромка<input name="edge_band" placeholder="0,8 мм"></label>
       <label>Фурнитура<input name="hardware" placeholder="BLUM / другая"></label><label>Поставщик<input name="supplier"></label>
       <label class="wide">Комплектация и спецификация<textarea name="specification"></textarea></label>
-      <label class="wide">Ссылка на документы / КП / договор<input name="documents_url" type="url" placeholder="https://…"></label>
+      <label class="wide">Ссылка на папку Яндекс.Диска<input name="documents_url" type="url" placeholder="https://disk.yandex.ru/d/…"><small>Вставьте ссылку на папку технической документации заказа, доступную сотруднику.</small></label>
     </div>`,
     production: `<div class="order-section">
       <label>Дата запуска<input name="production_start" type="date"></label><label>Плановая готовность<input name="production_due" type="date"></label>
