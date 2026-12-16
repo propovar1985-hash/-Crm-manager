@@ -81,6 +81,7 @@
       <label>Ответственный<input name="manager"></label><label>Плановый срок<input name="due_date" type="date"></label>
       <label>Стоимость, ₽<input name="amount" type="number" min="0" step="0.01"></label>
       <label>Статус оплаты<select name="payment_status"><option>Не выставлено</option><option>Ожидает предоплату</option><option>Частично оплачено</option><option>Оплачено</option></select></label>
+      <label class="wide">Папка заказа (Яндекс Диск)<input name="documents_url" type="url" placeholder="https://disk.yandex.ru/d/…" pattern="https://.+" title="Ссылка должна начинаться с https://"><small>Ссылка на техническую документацию. Будет доступна сотрудникам после передачи заказа в производство.</small></label>
       <label class="wide">Описание / договорённости<textarea name="description"></textarea></label>
     </div>`,
     project: `<div class="order-section">
@@ -96,7 +97,7 @@
       <label>Столешница<input name="worktop"></label><label>Кромка<input name="edge_band" placeholder="0,8 мм"></label>
       <label>Фурнитура<input name="hardware" placeholder="BLUM / другая"></label><label>Поставщик<input name="supplier"></label>
       <label class="wide">Комплектация и спецификация<textarea name="specification"></textarea></label>
-      <label class="wide">Ссылка на папку Яндекс.Диска<input name="documents_url" type="url" placeholder="https://disk.yandex.ru/d/…"><small>Вставьте ссылку на папку технической документации заказа, доступную сотруднику.</small></label>
+      
     </div>`,
     production: `<div class="order-section">
       <label>Дата запуска<input name="production_start" type="date"></label><label>Плановая готовность<input name="production_due" type="date"></label>
@@ -164,7 +165,7 @@
     function render() {
     const q=($('orderSearch')?.value||'').toLocaleLowerCase('ru'), filter=$('orderFilter')?.value||'';
     const list=orders.filter(o=>(!filter||o.stage===filter)&&[o.order_no,o.client_name,o.title,o.address,o.phone].join(' ').toLocaleLowerCase('ru').includes(q));
-    $('orderRows').innerHTML=list.length?list.map(o=>`<tr class="deadline-row"${deadlineStyle(o.due_date)}><td><button class="order-open" data-id="${esc(o.id)}">${esc(o.order_no||'Без номера')}</button></td><td>${esc(o.client_name)}</td><td>${esc(o.title||o.furniture_type)}</td><td><span class="pill">${esc(o.stage)}</span></td><td>${esc(o.due_date||'—')}</td><td><div class="order-row-actions"><button type="button" class="btn" data-edit="${esc(o.id)}">Открыть</button><button type="button" class="btn order-delete" data-delete-order="${esc(o.id)}">Удалить</button></div></td></tr>`).join(''):'<tr><td colspan="6" class="empty">Заказов пока нет. Нажмите «Новый заказ».</td></tr>';
+    $('orderRows').innerHTML=list.length?list.map(o=>`<tr class="deadline-row"${deadlineStyle(o.due_date)}><td><button class="order-open" data-id="${esc(o.id)}">${esc(o.order_no||'Без номера')}</button></td><td>${esc(o.client_name)}</td><td>${esc(o.title||o.furniture_type)}</td><td><span class="pill">${esc(o.stage)}</span></td><td>${esc(o.due_date||'—')}</td><td><div class="order-row-actions"><button type="button" class="btn" data-edit="${esc(o.id)}">Открыть</button>${/^https:\/\//i.test(o.documents_url||'')?`<a class="btn" href="${esc(o.documents_url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Папка заказа ↗</a>`:''}<button type="button" class="btn order-delete" data-delete-order="${esc(o.id)}">Удалить</button></div></td></tr>`).join(''):'<tr><td colspan="6" class="empty">Заказов пока нет. Нажмите «Новый заказ».</td></tr>';
     $('orderRows').querySelectorAll('[data-id],[data-edit]').forEach(b=>b.addEventListener('click',()=>openDrawer(orders.find(o=>o.id===b.dataset.id||o.id===b.dataset.edit))));
     $('orderRows').querySelectorAll('[data-delete-order]').forEach(b=>b.addEventListener('click',()=>deleteOrder(b.dataset.deleteOrder)));
   }
