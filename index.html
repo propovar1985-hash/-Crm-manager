@@ -393,7 +393,7 @@ input,select,textarea{padding:10px 11px;border:1px solid #d6deea;border-radius:8
 <section id="settings" class="hidden"><h1>Настройки</h1><div class="module-grid"><div class="module-item"><b>Валюта</b><p>Российский рубль (₽)</p></div><div class="module-item"><b>Единицы измерения</b><p>Миллиметры (мм)</p></div><div class="module-item"><b>Формат листа</b><p>2800 × 2070 мм</p></div><div class="module-item"><b>Материалы по умолчанию</b><p>ЛДСП 16 мм · ЛМДФ 16 мм · ХДФ 3 мм · кромка 0,8 мм</p></div></div></section>
 </div></main></div>
 
-<div class="auth-wrap" id="authGate"><div class="auth-card"><h2>Мастер мебельщик</h2><p class="muted">Вход в CRM и облачную базу</p><form id="authForm"><label class="field">Email<input id="authEmail" type="email" required autocomplete="email"></label><label class="field">Пароль<input id="authPassword" type="password" required minlength="6" autocomplete="current-password"></label><div class="auth-actions"><button type="button" class="btn" onclick="signUp()">Создать аккаунт</button><button class="btn primary">Войти</button></div><p id="authMessage" class="muted"></p></form></div></div>
+<div class="auth-wrap" id="authGate"><div class="auth-card"><h2>Мастер мебельщик</h2><p class="muted">Вход в CRM и облачную базу</p><form id="authForm" method="post" autocomplete="on"><label class="field">Email<input id="authEmail" name="username" type="email" required autocomplete="username" autocapitalize="none" spellcheck="false"></label><label class="field">Пароль<input id="authPassword" name="password" type="password" required minlength="6" autocomplete="current-password"></label><div class="auth-actions"><button type="button" class="btn" onclick="signUp()">Создать аккаунт</button><button type="submit" class="btn primary">Войти</button></div><p id="authMessage" class="muted" aria-live="polite"></p><button id="authRetry" type="button" class="btn" hidden>Повторить подключение без пароля</button></form></div></div>
 
 <div class="modal" id="clientModal"><div class="dialog"><h2 id="clientModalTitle">Карточка клиента</h2><form id="clientForm"><input type="hidden" name="id"><div class="grid">
 <label class="field wide">ФИО / Компания *<input name="full_name" required></label>
@@ -419,7 +419,7 @@ input,select,textarea{padding:10px 11px;border:1px solid #d6deea;border-radius:8
 <script>
 const SUPABASE_URL='https://zxgkodaeynzcprhnymee.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_-vLSsEdL_fmBciXRltuNEg_xcR77onn';
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 window.crmDb=db;
 const stages=['Просчёт','Договор и оплата','Замер','Проектирование','Согласование','Производство','Монтаж','Рекламации'];
 const tabNames={home:'Обзор',clients:'Клиенты',leads:'Воронка продаж',orders:'Заказы',calendar:'Календарь',measure:'Замеры и проекты',calc:'Расчёты',suppliers:'Поставщики',production:'Производство',team:'Сотрудники',settings:'Настройки'};
@@ -452,11 +452,15 @@ $('authForm').addEventListener('submit',async e=>{
     if(submitButton){submitButton.disabled=false;submitButton.textContent='Войти';}
   }
 });
+$('authRetry').addEventListener('click',()=>initApp());
 async function initApp(){
+  $('authRetry').hidden=true;
+  setAuthMessage('Проверяем сохранённый вход…');
   try{
     const {data:{session},error}=await db.auth.getSession();
     if(error)throw error;
     if(!session){
+      setAuthMessage('');
       window.__crmAuthenticated=false;
       $('authGate').style.display='flex';
       return;
@@ -477,7 +481,9 @@ async function initApp(){
     if (typeof window.initOrdersModule === 'function') window.initOrdersModule();
   }catch(err){
     console.error('CRM initialization error:',err);
-    setAuthMessage('Не удалось открыть CRM: '+(err?.message||String(err)),true);
+    window.__crmAuthenticated=false;
+    setAuthMessage('Не удалось открыть CRM: '+(err?.message||String(err))+'. Попробуйте повторить подключение без ввода пароля.',true);
+    $('authRetry').hidden=false;
     $('authGate').style.display='flex';
   }
 }
