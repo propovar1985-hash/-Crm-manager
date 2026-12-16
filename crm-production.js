@@ -51,7 +51,7 @@
   $('prodQcList').onclick=loadQC;
  }
  async function load(){
-  const {data,error}=await db.from('furniture_orders').select('id,order_no,title,client_name,stage,manager,production_stage,production_start,production_due,quality_notes,due_date').order('created_at',{ascending:false});
+  const {data,error}=await db.from('furniture_orders').select('id,order_no,title,client_name,stage,manager,production_stage,production_start,production_due,quality_notes,due_date,documents_url').order('created_at',{ascending:false});
   if(error){$('prodBoard').innerHTML=`<div class="panel error">Ошибка: ${esc(error.message)}. Проверьте SQL-миграцию.</div>`;return;}
   rows=(data||[]).filter(o=>o.stage==='Производство'); render(); await accounts();
  }
@@ -65,6 +65,7 @@
     <h3>${esc(o.order_no||'Заказ')} — ${esc(o.title||'Без названия')}</h3>
     <div>${esc(o.client_name||'Клиент не указан')}</div>
     <div class="muted">Ответственный: ${esc(o.manager||'—')}<br>Срок: ${esc(o.production_due||o.due_date||'не задан')}</div>
+    ${/^https:\/\//i.test(o.documents_url||'')?`<a class="btn" href="${esc(o.documents_url)}" target="_blank" rel="noopener noreferrer" draggable="false" style="display:block;margin-top:8px;text-decoration:none">Папка заказа ↗</a>`:''}
     <select data-stage="${esc(o.id)}">${steps.map(x=>`<option ${x===stageOf(o)?'selected':''}>${esc(x)}</option>`).join('')}</select>
     <button class="btn" data-prod-edit="${esc(o.id)}">Редактировать</button>\n    <button class="btn" data-qc="${esc(o.id)}">Контроль качества</button>
    </article>`).join('')||'<div class="muted small">Нет заказов</div>'}</div>`;
