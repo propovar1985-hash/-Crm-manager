@@ -330,6 +330,10 @@ input,select,textarea{padding:10px 11px;border:1px solid #d6deea;border-radius:8
 }
 
 
+/* Click to open; drag still moves the card between stages. */
+#leads .pipeline-order-card[role="button"]{cursor:pointer}
+#leads .pipeline-order-card[role="button"]:active,#leads .pipeline-order-card.dragging{cursor:grabbing}
+#leads .pipeline-order-card[role="button"]:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 /* Black outline for order cards placed inside sales pipeline stages */
 #leads .pipeline > .stage .pipeline-order-card,
 #leads .pipeline > .stage .pipeline-order-card:hover,
@@ -594,12 +598,13 @@ function openCompletedModal(){
  const doneOrders=pipelineOrders.filter(o=>isDone(o.stage));
  let modal=$('completedModal');
  if(!modal){modal=document.createElement('div');modal.id='completedModal';modal.style.cssText='position:fixed;inset:0;z-index:120;background:#10182899;display:flex;align-items:center;justify-content:center;padding:18px';modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});document.body.appendChild(modal);}
- const rows=[...doneOrders.map(o=>({type:'Заказ',number:o.order_no||'Без номера',title:o.title||'Без названия',client:o.client_name||'—',amount:o.amount})),...doneDeals.map(d=>({type:'Сделка',number:'',title:d.title||'Без названия',client:d.client_name||'—',amount:d.amount}))];
- modal.innerHTML=`<div style="background:#fff;border-radius:16px;width:min(850px,100%);max-height:85vh;overflow:auto;padding:22px;box-shadow:0 20px 60px #0003"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px"><div><h2 style="margin:0">Завершённые</h2><div class="small">Заказы и сделки, переведённые на этап «Завершено»</div></div><button class="btn" onclick="document.getElementById('completedModal')?.remove()">Закрыть ✕</button></div>${rows.length?'<div class="scroll"><table style="width:100%;border-collapse:collapse"><thead><tr><th>ТИП</th><th>НОМЕР</th><th>ИЗДЕЛИЕ / СДЕЛКА</th><th>КЛИЕНТ</th><th>СУММА</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.type)+'</td><td>'+esc(r.number)+'</td><td>'+esc(r.title)+'</td><td>'+esc(r.client)+'</td><td>'+money(r.amount)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="small" style="padding:30px;text-align:center">Пока нет завершённых заказов и сделок. Переведите карточку на этап «Завершено».</div>'}</div>`;
+ const rows=[...doneOrders.map(o=>({type:'Заказ',id:o.id,number:o.order_no||'Без номера',title:o.title||'Без названия',client:o.client_name||'—',amount:o.amount})),...doneDeals.map(d=>({type:'Сделка',number:'',title:d.title||'Без названия',client:d.client_name||'—',amount:d.amount}))];
+ modal.innerHTML=`<div style="background:#fff;border-radius:16px;width:min(850px,100%);max-height:85vh;overflow:auto;padding:22px;box-shadow:0 20px 60px #0003"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px"><div><h2 style="margin:0">Завершённые</h2><div class="small">Заказы и сделки, переведённые на этап «Завершено»</div></div><button class="btn" onclick="document.getElementById('completedModal')?.remove()">Закрыть ✕</button></div>${rows.length?'<div class="scroll"><table style="width:100%;border-collapse:collapse"><thead><tr><th>ТИП</th><th>НОМЕР</th><th>ИЗДЕЛИЕ / СДЕЛКА</th><th>КЛИЕНТ</th><th>СУММА</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.type)+'</td><td>'+(r.id?'<button type="button" class="order-open" data-completed-order="'+esc(r.id)+'">'+esc(r.number)+'</button>':esc(r.number))+'</td><td>'+esc(r.title)+'</td><td>'+esc(r.client)+'</td><td>'+money(r.amount)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="small" style="padding:30px;text-align:center">Пока нет завершённых заказов и сделок. Переведите карточку на этап «Завершено».</div>'}</div>`;
+ modal.querySelectorAll('[data-completed-order]').forEach(button=>button.addEventListener('click',()=>{modal.remove();window.openFurnitureOrder(button.dataset.completedOrder,true);}));
  modal.style.display='flex';
 }
-function orderPipelineCard(o){return `<article class="pipeline-order-card deadline-item" role="button" tabindex="0" aria-label="Открыть заказ ${esc(o.order_no||'без номера')}" title="Нажмите, чтобы открыть заказ" onclick="if(!event.target.closest('select'))openFurnitureOrder('${esc(o.id)}')" onkeydown="if((event.key==='Enter'||event.key===' ')&&!event.target.closest('select')){event.preventDefault();openFurnitureOrder('${esc(o.id)}')}" ${deadlineStyle(o.due_date)} draggable="true" data-order-drag="${esc(o.id)}"><div class="order-card-heading"><span class="pipeline-order-tag">ЗАКАЗ · ${esc(o.order_no||'без номера')}</span><b class="order-card-title">${esc(o.title||'Без названия')}</b><span class="order-card-client">${esc(o.client_name||'Клиент не указан')}</span></div><div class="order-card-details order-card-number-only"></div><label class="order-stage-label">Этап<select class="order-stage-select" aria-label="Этап заказа" onchange="moveOrderToPipeline('${esc(o.id)}',this.value)" onclick="event.stopPropagation()"><option value="" disabled>Выбрать этап</option>${[...stages,'Завершено'].map(st=>'<option value="'+esc(st)+'" '+(st===o.stage?'selected':'')+'>'+esc(st)+'</option>').join('')}</select></label></article>`;}
-function bindOrderDragAndDrop(){document.querySelectorAll('[data-order-drag]').forEach(card=>{card.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',card.dataset.orderDrag);e.dataTransfer.effectAllowed='move';card.classList.add('dragging');});card.addEventListener('dragend',()=>card.classList.remove('dragging'));});document.querySelectorAll('[data-drop-stage]').forEach(column=>{column.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='move';column.classList.add('drop-target');});column.addEventListener('dragleave',e=>{if(!column.contains(e.relatedTarget))column.classList.remove('drop-target');});column.addEventListener('drop',async e=>{e.preventDefault();column.classList.remove('drop-target');const id=e.dataTransfer.getData('text/plain');if(id)await moveOrderToPipeline(id,column.dataset.dropStage);});});}
+function orderPipelineCard(o){return `<article class="pipeline-order-card deadline-item" role="button" tabindex="0" aria-label="Открыть заказ ${esc(o.order_no||'без номера')}" title="Нажмите, чтобы открыть заказ" onclick="if(!event.target.closest('label,select,button,a,input')&&!this.classList.contains('dragging')&&Date.now()-Number(this.dataset.lastDragEnd||0)>350)openFurnitureOrder(this.dataset.orderDrag,true)" onkeydown="if((event.key==='Enter'||event.key===' ')&&event.target===this){event.preventDefault();openFurnitureOrder(this.dataset.orderDrag,true)}" ${deadlineStyle(o.due_date)} draggable="true" data-order-drag="${esc(o.id)}"><div class="order-card-heading"><span class="pipeline-order-tag">ЗАКАЗ · ${esc(o.order_no||'без номера')}</span><b class="order-card-title">${esc(o.title||'Без названия')}</b><span class="order-card-client">${esc(o.client_name||'Клиент не указан')}</span></div><div class="order-card-details order-card-number-only"></div><label class="order-stage-label">Этап<select class="order-stage-select" aria-label="Этап заказа" onchange="moveOrderToPipeline('${esc(o.id)}',this.value)" onclick="event.stopPropagation()"><option value="" disabled>Выбрать этап</option>${[...stages,'Завершено'].map(st=>'<option value="'+esc(st)+'" '+(st===o.stage?'selected':'')+'>'+esc(st)+'</option>').join('')}</select></label></article>`;}
+function bindOrderDragAndDrop(){document.querySelectorAll('[data-order-drag]').forEach(card=>{card.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',card.dataset.orderDrag);e.dataTransfer.effectAllowed='move';card.classList.add('dragging');});card.addEventListener('dragend',()=>{card.dataset.lastDragEnd=String(Date.now());card.classList.remove('dragging');});});document.querySelectorAll('[data-drop-stage]').forEach(column=>{column.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='move';column.classList.add('drop-target');});column.addEventListener('dragleave',e=>{if(!column.contains(e.relatedTarget))column.classList.remove('drop-target');});column.addEventListener('drop',async e=>{e.preventDefault();column.classList.remove('drop-target');const id=e.dataTransfer.getData('text/plain');if(id)await moveOrderToPipeline(id,column.dataset.dropStage);});});}
 async function moveOrderToPipeline(id,stage){const order=pipelineOrders.find(o=>o.id===id);if(!order)return;const allowed=[...stages,'Завершено'];if(!allowed.includes(stage)){alert('Неизвестный этап заказа');return;}const {error}=await db.from('furniture_orders').update({stage,updated_at:new Date().toISOString()}).eq('id',id);if(error){alert('Не удалось переместить заказ в воронку: '+error.message);return;}const {data:{user}}=await db.auth.getUser();const history=await db.from('furniture_order_events').insert({order_id:id,event_type:'Перемещение в воронке',details:`Заказ перемещён на этап «${stage}»`,created_by:user?.id||null});if(history.error)console.warn('История перемещения не записана:',history.error.message);await loadPipelineOrders();renderDeals();}
 function editDeal(id){const d=deals.find(x=>x.id===id);if(d)showDealForm(d);}
 async function moveDeal(id,stage){const {error}=await db.from('crm_deals').update({stage,updated_at:new Date().toISOString()}).eq('id',id);if(error){alert('Не удалось изменить этап: '+error.message);return;}await loadDeals();}
@@ -975,7 +980,7 @@ try {
         uiInitialized=true;
         const originalTab=window.tab;
         if(typeof originalTab==='function'&&!window.__ordersTabWrapped){
-          window.tab=function(id){originalTab(id);if(id==='orders')load();};
+          window.tab=function(id){originalTab(id);if(id==='orders'){if(typeof window.refreshFurnitureOrders==='function')window.refreshFurnitureOrders();else load();}};
           window.__ordersTabWrapped=true;
         }
       } catch(err) {
@@ -1030,9 +1035,11 @@ window.__fullOrdersModuleEmbedded=true;
   'use strict';
   const $ = id => document.getElementById(id);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const stages = ['Просчёт','Договор и оплата','Замер','Проектирование','Согласование','Производство','Монтаж','Рекламации'];
+  const stages = ['Просчёт','Договор и оплата','Замер','Проектирование','Согласование','Производство','Монтаж','Рекламации','Завершено'];
   let orders = [];
   let activeId = null;
+  let returnToPipeline=false;
+  let openingOrder=0;
   const pendingOrderFiles={lidar:[],project:[]};
   let savedOrderFiles={lidar:[],project:[]};
 
@@ -1079,7 +1086,7 @@ window.__fullOrdersModuleEmbedded=true;
         <div class="order-tabs"><button class="btn" data-otab="main">Основное</button><button class="btn" data-otab="project">Замеры и проект</button><button class="btn" data-otab="materials">Материалы</button><button class="btn" data-otab="production">Производство</button><button class="btn" data-otab="history">История</button></div>
         <form id="orderForm"><input type="hidden" name="id"><div id="orderTabBody"></div><div class="actions"><button type="button" class="btn" id="orderCancel">Отмена</button><button class="btn primary">Сохранить заказ</button></div></form>
       </div></div>`;
-    $('orderNew').addEventListener('click', () => openDrawer());
+    $('orderNew').addEventListener('click', () => {openingOrder++;returnToPipeline=false;openDrawer();});
     $('orderClose').addEventListener('click', closeDrawer);
     $('orderCancel').addEventListener('click', closeDrawer);
     $('orderDrawer').addEventListener('click', e => { if(e.target.id==='orderDrawer') closeDrawer(); });
@@ -1178,7 +1185,15 @@ window.__fullOrdersModuleEmbedded=true;
     if(!o)return;
     Object.entries(o).forEach(([k,v])=>{const el=$('orderForm').elements[k];if(el)el.value=v??'';});
   }
-  function closeDrawer(){ $('orderDrawer').classList.remove('open'); activeId=null; pendingOrderFiles.lidar=[];pendingOrderFiles.project=[]; }
+  function closeDrawer(){
+    openingOrder++;
+    $('orderDrawer').classList.remove('open'); activeId=null; pendingOrderFiles.lidar=[];pendingOrderFiles.project=[];
+    if(returnToPipeline){
+      returnToPipeline=false;
+      window.tab('leads');
+      loadPipelineOrders().then(()=>{if(!$('leads').classList.contains('hidden'))renderDeals();}).catch(err=>console.warn('Pipeline refresh:',err));
+    }
+  }
   function queueOrderFiles(kind,list){
     if(!pendingOrderFiles[kind])return;
     for(const file of Array.from(list||[])){if(file.size>100*1024*1024){alert('Файл '+file.name+' больше 100 МБ.');continue;}pendingOrderFiles[kind].push(file);}
@@ -1273,7 +1288,7 @@ window.__fullOrdersModuleEmbedded=true;
     const q=($('orderSearch')?.value||'').toLocaleLowerCase('ru'), filter=$('orderFilter')?.value||'';
     const list=orders.filter(o=>(!filter||o.stage===filter)&&[o.order_no,o.client_name,o.title,o.address,o.phone].join(' ').toLocaleLowerCase('ru').includes(q));
     $('orderRows').innerHTML=list.length?list.map(o=>`<tr><td><button class="order-open" data-id="${esc(o.id)}">${esc(o.order_no||'Без номера')}</button></td><td>${esc(o.client_name)}</td><td>${esc(o.title||o.furniture_type)}</td><td><span class="pill">${esc(o.stage)}</span></td><td>${esc(o.due_date||'—')}</td><td><div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px"><button class="btn" data-edit="${esc(o.id)}">Открыть</button>${/^https:\/\//i.test(o.documents_url||'')?`<a class="btn" href="${esc(o.documents_url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Папка заказа ↗</a>`:''}<button type="button" class="btn danger" data-delete-order="${esc(o.id)}">Удалить</button></div></td></tr>`).join(''):'<tr><td colspan="6" class="empty">Заказов пока нет. Нажмите «Новый заказ».</td></tr>';
-    $('orderRows').querySelectorAll('[data-id],[data-edit]').forEach(b=>b.addEventListener('click',()=>openDrawer(orders.find(o=>o.id===b.dataset.id||o.id===b.dataset.edit))));
+    $('orderRows').querySelectorAll('[data-id],[data-edit]').forEach(b=>b.addEventListener('click',()=>window.openFurnitureOrder(b.dataset.id||b.dataset.edit)));
     $('orderRows').querySelectorAll('[data-delete-order]').forEach(b=>b.addEventListener('click',()=>deleteOrder(b.dataset.deleteOrder)));
   }
   async function deleteOrder(id){
@@ -1348,7 +1363,7 @@ window.__fullOrdersModuleEmbedded=true;
         uiInitialized=true;
         const originalTab=window.tab;
         if(typeof originalTab==='function'&&!window.__ordersTabWrapped){
-          window.tab=function(id){originalTab(id);if(id==='orders')load();};
+          window.tab=function(id){originalTab(id);if(id==='orders'){if(typeof window.refreshFurnitureOrders==='function')window.refreshFurnitureOrders();else load();}};
           window.__ordersTabWrapped=true;
         }
       } catch(err) {
@@ -1369,6 +1384,23 @@ window.__fullOrdersModuleEmbedded=true;
     if(window.__crmAuthenticated){init();return;}
     window.addEventListener('crm:authenticated',init,{once:true});
   }
+  window.refreshFurnitureOrders=load;
+  window.openFurnitureOrder=async function(id,fromPipeline=false){
+    const request=++openingOrder;
+    try{
+      const {data,error}=await db.from('furniture_orders').select('*').eq('id',id).single();
+      if(request!==openingOrder)return;
+      if(error||!data)throw new Error(error?.message||'заказ не найден');
+      orders=[data,...orders.filter(item=>String(item.id)!==String(id))];
+      if(!uiInitialized)init();
+      if(!uiInitialized||!$('orderDrawer'))throw new Error('карточка заказа недоступна');
+      returnToPipeline=fromPipeline;
+      if($('orders').classList.contains('hidden'))window.tab('orders');
+      openDrawer(data);
+    }catch(err){
+      if(request===openingOrder)alert('Не удалось открыть заказ: '+(err?.message||String(err)));
+    }
+  };
   window.initOrdersModule = init;
   // Render the orders interface immediately; database loading waits for authentication.
   init();
