@@ -67,7 +67,7 @@
     <div class="muted">Ответственный: ${esc(o.manager||'—')}<br>Срок: ${esc(o.production_due||o.due_date||'не задан')}</div>
     ${window.crmDocumentLinks.href(o.documents_url)?`<a class="btn" href="${esc(window.crmDocumentLinks.href(o.documents_url))}" target="_blank" rel="noopener noreferrer" draggable="false" style="display:block;margin-top:8px;text-decoration:none">Папка заказа ↗</a>`:''}
     <select data-stage="${esc(o.id)}">${steps.map(x=>`<option ${x===stageOf(o)?'selected':''}>${esc(x)}</option>`).join('')}</select>
-    <button class="btn" data-prod-edit="${esc(o.id)}">Редактировать</button>\n    <button class="btn" data-qc="${esc(o.id)}">Контроль качества</button>
+    <button class="btn" data-prod-edit="${esc(o.id)}">Редактировать</button>\n    
    </article>`).join('')||'<div class="muted small">Нет заказов</div>'}</div>`;
   }).join('');
   $('prodBoard').querySelectorAll('[data-prod-open]').forEach(el=>el.addEventListener('click',()=>{if(typeof window.openFurnitureOrder==='function')window.openFurnitureOrder(el.dataset.prodOpen,true);else alert('Карточка заказа пока недоступна');}));
