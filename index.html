@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="./assets/app-icon.svg">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./crm-document-links.js?v=1"></script>
 <!-- Three.js загружается по запросу только при открытии 3D-конструктора -->
 <style>
 :root{--nav:#142033;--nav2:#20334f;--blue:#285fe8;--bg:#f3f5f9;--line:#e3e8ef;--muted:#748094;--ink:#1d2939;--green:#16834a;--red:#c0392b}
@@ -813,6 +814,7 @@ try {
     $('yandexStatusBtn').addEventListener('click', () => window.checkYandexDiskStatus());
     document.querySelectorAll('[data-otab]').forEach(b => b.addEventListener('click',()=>showTab(b.dataset.otab)));
     $('orderForm').addEventListener('submit', save);
+    $('orderForm').addEventListener('input',()=>window.crmDocumentLinks.syncOrderForm($('orderForm')));
     $('orderForm').addEventListener('change', e => {
       if(e.target.name!=='client_name')return;
       const source=typeof clients!=='undefined'&&Array.isArray(clients)?clients:[];
@@ -835,7 +837,7 @@ try {
       <label>Ответственный<input name="manager"></label><label>Крайний срок по договору<input name="due_date" type="date"></label>
       <label>Стоимость, ₽<input name="amount" type="number" min="0" step="0.01"></label>
       <label>Статус оплаты<select name="payment_status"><option>Не выставлено</option><option>Ожидает предоплату</option><option>Частично оплачено</option><option>Оплачено</option></select></label>
-      <label class="wide">Папка заказа (Яндекс Диск)<input name="documents_url" type="url" placeholder="https://disk.yandex.ru/d/…" pattern="https://.+" title="Ссылка должна начинаться с https://"><small>Ссылка на техническую документацию. Будет доступна сотрудникам после передачи заказа в производство.</small></label>
+      <div class="wide"><label>Папка заказа (Яндекс Диск)<input name="documents_url" type="url" placeholder="https://disk.yandex.ru/d/…" pattern="https://.+" title="Ссылка должна начинаться с https://"><small>Ссылка на техническую документацию. Будет доступна сотрудникам после передачи заказа в производство.</small></label><a data-order-url="documents_url" hidden target="_blank" rel="noopener noreferrer" draggable="false" style="color:var(--blue);font-weight:700;line-height:2">Открыть папку на Яндекс Диске ↗</a></div>
       <label class="wide">Описание / договорённости<textarea name="description"></textarea></label>
     </div>`,
     project: `<div class="order-section">
@@ -887,6 +889,7 @@ try {
     showTab('main');
     refreshClientOptions();
     if(order) populateTab(order);
+    window.crmDocumentLinks.syncOrderForm($('orderForm'));
     $('orderDrawer').classList.add('open');
   }
   function populateTab(order=null) {
@@ -903,7 +906,7 @@ try {
   function render() {
     const q=($('orderSearch')?.value||'').toLocaleLowerCase('ru'), filter=$('orderFilter')?.value||'';
     const list=orders.filter(o=>(!filter||o.stage===filter)&&[o.order_no,o.client_name,o.title,o.address,o.phone].join(' ').toLocaleLowerCase('ru').includes(q));
-    $('orderRows').innerHTML=list.length?list.map(o=>`<tr><td><button class="order-open" data-id="${esc(o.id)}">${esc(o.order_no||'Без номера')}</button></td><td>${esc(o.client_name)}</td><td>${esc(o.title||o.furniture_type)}</td><td><span class="pill">${esc(o.stage)}</span></td><td>${esc(o.due_date||'—')}</td><td><div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px"><button class="btn" data-edit="${esc(o.id)}">Открыть</button>${/^https:\/\//i.test(o.documents_url||'')?`<a class="btn" href="${esc(o.documents_url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Папка заказа ↗</a>`:''}<button type="button" class="btn danger" data-delete-order="${esc(o.id)}">Удалить</button></div></td></tr>`).join(''):'<tr><td colspan="6" class="empty">Заказов пока нет. Нажмите «Новый заказ».</td></tr>';
+    $('orderRows').innerHTML=list.length?list.map(o=>`<tr><td><button class="order-open" data-id="${esc(o.id)}">${esc(o.order_no||'Без номера')}</button></td><td>${esc(o.client_name)}</td><td>${esc(o.title||o.furniture_type)}</td><td><span class="pill">${esc(o.stage)}</span></td><td>${esc(o.due_date||'—')}</td><td><div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px"><button class="btn" data-edit="${esc(o.id)}">Открыть</button>${window.crmDocumentLinks.href(o.documents_url)?`<a class="btn" href="${esc(window.crmDocumentLinks.href(o.documents_url))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Папка заказа ↗</a>`:''}<button type="button" class="btn danger" data-delete-order="${esc(o.id)}">Удалить</button></div></td></tr>`).join(''):'<tr><td colspan="6" class="empty">Заказов пока нет. Нажмите «Новый заказ».</td></tr>';
     $('orderRows').querySelectorAll('[data-id],[data-edit]').forEach(b=>b.addEventListener('click',()=>openDrawer(orders.find(o=>o.id===b.dataset.id||o.id===b.dataset.edit))));
     $('orderRows').querySelectorAll('[data-delete-order]').forEach(b=>b.addEventListener('click',()=>deleteOrder(b.dataset.deleteOrder)));
   }
@@ -1027,7 +1030,7 @@ try {
 }
 
 </script>
-<script src="./crm-production.js?v=order-folder-001"></script>
+<script src="./crm-production.js?v=order-folder-002"></script>
 <script src="./crm-rest.js"></script>
 <script>
 window.__fullOrdersModuleEmbedded=true;
@@ -1096,6 +1099,7 @@ window.__fullOrdersModuleEmbedded=true;
     $('yandexStatusBtn').addEventListener('click', () => window.checkYandexDiskStatus());
     document.querySelectorAll('[data-otab]').forEach(b => b.addEventListener('click',()=>showTab(b.dataset.otab)));
     $('orderForm').addEventListener('submit', save);
+    $('orderForm').addEventListener('input',()=>window.crmDocumentLinks.syncOrderForm($('orderForm')));
     section.addEventListener('click',e=>{const z=e.target.closest('.order-upload-zone');if(z&&!e.target.closest('a,button'))z.querySelector('input[type=file]')?.click();});
     section.addEventListener('change',e=>{const i=e.target.closest('[data-file-input]');if(i&&i.files?.length){queueOrderFiles(i.dataset.fileInput,i.files);i.value='';}});
     ['dragenter','dragover'].forEach(n=>section.addEventListener(n,e=>{const z=e.target.closest('.order-upload-zone');if(z){e.preventDefault();z.classList.add('dragover');}}));
@@ -1122,7 +1126,7 @@ window.__fullOrdersModuleEmbedded=true;
       <label>Ответственный<input name="manager"></label><label>Крайний срок по договору<input name="due_date" type="date"></label>
       <label>Стоимость, ₽<input name="amount" type="number" min="0" step="0.01"></label>
       <label>Статус оплаты<select name="payment_status"><option>Не выставлено</option><option>Ожидает предоплату</option><option>Частично оплачено</option><option>Оплачено</option></select></label>
-      <label class="wide">Папка заказа (Яндекс Диск)<input name="documents_url" type="url" placeholder="https://disk.yandex.ru/d/…" pattern="https://.+" title="Ссылка должна начинаться с https://"><small>Ссылка на техническую документацию. Будет доступна сотрудникам после передачи заказа в производство.</small></label>
+      <div class="wide"><label>Папка заказа (Яндекс Диск)<input name="documents_url" type="url" placeholder="https://disk.yandex.ru/d/…" pattern="https://.+" title="Ссылка должна начинаться с https://"><small>Ссылка на техническую документацию. Будет доступна сотрудникам после передачи заказа в производство.</small></label><a data-order-url="documents_url" hidden target="_blank" rel="noopener noreferrer" draggable="false" style="color:var(--blue);font-weight:700;line-height:2">Открыть папку на Яндекс Диске ↗</a></div>
       <label class="wide">Описание / договорённости<textarea name="description"></textarea></label>
     </div>`,
     project: `<div class="order-section">
@@ -1177,6 +1181,7 @@ window.__fullOrdersModuleEmbedded=true;
     showTab('main');
     refreshClientOptions();
     if(order) populateTab(order);
+    window.crmDocumentLinks.syncOrderForm($('orderForm'));
     $('orderDrawer').classList.add('open');
     if(order?.id)loadOrderFiles(order.id);else{renderOrderFiles('lidar');renderOrderFiles('project');}
   }
@@ -1287,7 +1292,7 @@ window.__fullOrdersModuleEmbedded=true;
   function render() {
     const q=($('orderSearch')?.value||'').toLocaleLowerCase('ru'), filter=$('orderFilter')?.value||'';
     const list=orders.filter(o=>(!filter||o.stage===filter)&&[o.order_no,o.client_name,o.title,o.address,o.phone].join(' ').toLocaleLowerCase('ru').includes(q));
-    $('orderRows').innerHTML=list.length?list.map(o=>`<tr><td><button class="order-open" data-id="${esc(o.id)}">${esc(o.order_no||'Без номера')}</button></td><td>${esc(o.client_name)}</td><td>${esc(o.title||o.furniture_type)}</td><td><span class="pill">${esc(o.stage)}</span></td><td>${esc(o.due_date||'—')}</td><td><div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px"><button class="btn" data-edit="${esc(o.id)}">Открыть</button>${/^https:\/\//i.test(o.documents_url||'')?`<a class="btn" href="${esc(o.documents_url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Папка заказа ↗</a>`:''}<button type="button" class="btn danger" data-delete-order="${esc(o.id)}">Удалить</button></div></td></tr>`).join(''):'<tr><td colspan="6" class="empty">Заказов пока нет. Нажмите «Новый заказ».</td></tr>';
+    $('orderRows').innerHTML=list.length?list.map(o=>`<tr><td><button class="order-open" data-id="${esc(o.id)}">${esc(o.order_no||'Без номера')}</button></td><td>${esc(o.client_name)}</td><td>${esc(o.title||o.furniture_type)}</td><td><span class="pill">${esc(o.stage)}</span></td><td>${esc(o.due_date||'—')}</td><td><div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px"><button class="btn" data-edit="${esc(o.id)}">Открыть</button>${window.crmDocumentLinks.href(o.documents_url)?`<a class="btn" href="${esc(window.crmDocumentLinks.href(o.documents_url))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Папка заказа ↗</a>`:''}<button type="button" class="btn danger" data-delete-order="${esc(o.id)}">Удалить</button></div></td></tr>`).join(''):'<tr><td colspan="6" class="empty">Заказов пока нет. Нажмите «Новый заказ».</td></tr>';
     $('orderRows').querySelectorAll('[data-id],[data-edit]').forEach(b=>b.addEventListener('click',()=>window.openFurnitureOrder(b.dataset.id||b.dataset.edit)));
     $('orderRows').querySelectorAll('[data-delete-order]').forEach(b=>b.addEventListener('click',()=>deleteOrder(b.dataset.deleteOrder)));
   }
