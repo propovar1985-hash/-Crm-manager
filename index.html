@@ -800,11 +800,20 @@ try {
         <div class="scroll"><table class="order-table"><thead><tr><th>НОМЕР</th><th>КЛИЕНТ</th><th>ИЗДЕЛИЕ</th><th>ЭТАП</th><th>СРОК</th><th></th></tr></thead><tbody id="orderRows"><tr><td colspan="6">Загрузка…</td></tr></tbody></table></div>
       </div>
       <div class="order-drawer" id="orderDrawer"><div class="order-drawer-panel">
-        <div class="order-drawer-head"><div><div class="small" id="orderNumber">НОВЫЙ ЗАКАЗ</div><h2 id="orderTitle">Карточка заказа</h2></div><button class="btn" id="orderClose">Закрыть ✕</button></div>
+        <div class="order-drawer-head"><div><div class="small" id="orderNumber">НОВЫЙ ЗАКАЗ</div><h2 id="orderTitle">Карточка заказа</h2></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn" id="orderToPipeline" hidden>Показать в воронке</button><a class="btn" id="orderDiskButton" hidden target="_blank" rel="noopener noreferrer" style="text-decoration:none">Яндекс Диск ↗</a><button class="btn" id="orderClose">Закрыть ✕</button></div></div>
         <div class="order-tabs"><button class="btn" data-otab="main">Основное</button><button class="btn" data-otab="project">Замеры и проект</button><button class="btn" data-otab="materials">Материалы</button><button class="btn" data-otab="production">Производство</button><button class="btn" data-otab="history">История</button></div>
         <form id="orderForm"><input type="hidden" name="id"><div id="orderTabBody"></div><div class="actions"><button type="button" class="btn" id="orderCancel">Отмена</button><button type="submit" class="btn primary">Сохранить заказ</button></div></form>
       </div></div>`;
     $('orderNew').addEventListener('click', () => openDrawer());
+    $('orderToPipeline').addEventListener('click',()=>{
+      if(!activeId)return;
+      const id=activeId;
+      closeDrawer();
+      tab('leads');
+      const card=[...document.querySelectorAll('#leads [data-order-drag]')].find(el=>el.dataset.orderDrag===id);
+      if(card){card.scrollIntoView({behavior:'smooth',block:'center',inline:'center'});card.style.outline='3px solid #2563eb';setTimeout(()=>card.style.removeProperty('outline'),3500);}
+      else alert('Заказ не найден в текущей воронке. Проверьте фильтр или этап заказа.');
+    });
     $('orderClose').addEventListener('click', closeDrawer);
     $('orderCancel').addEventListener('click', closeDrawer);
     $('orderDrawer').addEventListener('click', e => { if(e.target.id==='orderDrawer') closeDrawer(); });
@@ -886,6 +895,11 @@ try {
     $('orderForm').elements.id.value=activeId||'';
     $('orderTitle').textContent=order?.title||'Новый заказ';
     $('orderNumber').textContent=order?.order_no||'НОВЫЙ ЗАКАЗ';
+    $('orderToPipeline').hidden=!activeId;
+    const diskUrl=window.crmDocumentLinks.href(order?.documents_url);
+    const diskButton=$('orderDiskButton');
+    diskButton.hidden=!diskUrl;
+    if(diskUrl)diskButton.href=diskUrl;else diskButton.removeAttribute('href');
     showTab('main');
     refreshClientOptions();
     if(order) populateTab(order);
