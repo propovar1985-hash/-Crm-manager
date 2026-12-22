@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 
 const fail = (message) => {
   console.error(`FAIL: ${message}`);
@@ -21,7 +22,7 @@ const studio = fs.readFileSync('crm-wardrobe-studio.js', 'utf8');
 const estimates = fs.readFileSync('crm-estimates.js', 'utf8');
 const orders = fs.readFileSync('crm-orders.js', 'utf8');
 
-const open = studio.match(/function open\(\)\{([\s\S]*?)\n?\s*\}/);
+const open = studio.match(/function open\(\)\{([\s\S]*?)\n\}\nfunction close\(/);
 if (!open) fail('Wardrobe constructor open() function not found');
 else {
   if (!open[1].includes("$('wbW').value=600")) fail('Wardrobe opening width must default to 600 mm');
@@ -159,10 +160,41 @@ if (!orders.includes('data-delete-order="\u0024{esc(o.id)}"') || !orders.include
 else pass('Orders list has a delete action');
 if (orders.includes('confirm(')) fail('Order deletion unexpectedly asks for confirmation');
 else pass('Order deletion runs without a confirmation prompt');
-if (!orders.includes("from('furniture_order_events').delete().eq('order_id',id)") || !orders.includes("from('furniture_orders').delete().eq('id',id)")) fail('Order deletion does not remove its history before deleting the order');
-else pass('Order deletion removes order history before deleting the order');
+const orderSchema=fs.readFileSync('supabase-orders.sql','utf8');
+const historyCascade=/create table if not exists public\.furniture_order_events\s*\([\s\S]*?order_id\s+uuid\s+not null\s+references public\.furniture_orders\(id\)\s+on delete cascade/i.test(orderSchema);
+if ((!historyCascade && !orders.includes("from('furniture_order_events').delete().eq('order_id',id)")) || !orders.includes("from('furniture_orders').delete().eq('id',id)")) fail('Order deletion does not remove its history');
+else pass('Order deletion removes order history through an explicit delete or foreign-key cascade');
 if (!orders.includes('orders=orders.filter(o=>o.id!==id)') || !orders.includes('render();')) fail('Order list does not refresh after deletion');
 else pass('Order list refreshes after deletion');
+
+
+
+/* Document links must follow the current order, even after editing or resetting it. */
+{
+  const context={window:{},URL};
+  vm.runInNewContext(fs.readFileSync('crm-document-links.js','utf8'),context);
+  const {href,syncOrderForm}=context.window.crmDocumentLinks;
+  const valid='https://disk.yandex.ru/d/example';
+  const bad=['','https://','javascript:alert(1)','https://user:password@example.com','http://disk.yandex.ru/d/example'];
+  if(href('  '+valid+'  ')!==valid||bad.some(v=>href(v)!==''))fail('Document URL validation is wrong');
+  else pass('Document links accept HTTPS URLs and reject invalid or unsafe URLs');
+  const link={dataset:{orderUrl:'documents_url'},hidden:true,removeAttribute(key){delete this[key]}};
+  const form={elements:{documents_url:{value:valid}},querySelectorAll:()=>[link]};
+  syncOrderForm(form);
+  if(link.hidden||link.href!==valid)fail('Saved order document is not clickable');
+  form.elements.documents_url.value='https://disk.yandex.ru/d/another';
+  syncOrderForm(form);
+  if(link.hidden||link.href!=='https://disk.yandex.ru/d/another')fail('Edited order document link does not update');
+  form.elements.documents_url.value='';
+  syncOrderForm(form);
+  if(!link.hidden||'href' in link)fail('Reset order exposes the previous document link');
+  else pass('Order document links follow saved, edited and cleared URLs');
+  for(const source of [html,orders]){
+    if(!source.includes('data-order-url="documents_url"')||!source.includes("window.crmDocumentLinks.syncOrderForm($('orderForm'))"))fail('Order card is missing the clickable folder link');
+  }
+  const employee=fs.readFileSync('production-employee.html','utf8');
+  if(!employee.includes('tech.href=docUrl')||!employee.includes('crm-document-links.js'))fail('Production employee document link is missing');
+}
 
 if (process.exitCode) process.exit(1);
 console.log('CRM validation completed successfully.');
