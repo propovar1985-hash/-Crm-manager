@@ -62,7 +62,7 @@
   $('prodBoard').innerHTML=steps.map(step=>{
    const group=list.filter(o=>stageOf(o)===step);
    return `<div class="prod-col" data-prod-drop="${esc(step)}"><div class="prod-col-head"><span>${esc(step)}</span><span>${group.length}</span></div>${group.map(o=>`<article class="prod-card" draggable="true" data-prod-drag="${esc(o.id)}">
-    <h3>${esc(o.order_no||'Заказ')} — ${esc(o.title||'Без названия')}</h3>
+    <h3><button type="button" class="prod-order-open" data-prod-open="${esc(o.id)}" style="border:0;background:none;color:inherit;font:inherit;font-weight:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px">${esc(o.order_no||'Заказ')} — ${esc(o.title||'Без названия')}</button></h3>
     <div>${esc(o.client_name||'Клиент не указан')}</div>
     <div class="muted">Ответственный: ${esc(o.manager||'—')}<br>Срок: ${esc(o.production_due||o.due_date||'не задан')}</div>
     ${window.crmDocumentLinks.href(o.documents_url)?`<a class="btn" href="${esc(window.crmDocumentLinks.href(o.documents_url))}" target="_blank" rel="noopener noreferrer" draggable="false" style="display:block;margin-top:8px;text-decoration:none">Папка заказа ↗</a>`:''}
@@ -70,6 +70,7 @@
     <button class="btn" data-prod-edit="${esc(o.id)}">Редактировать</button>\n    <button class="btn" data-qc="${esc(o.id)}">Контроль качества</button>
    </article>`).join('')||'<div class="muted small">Нет заказов</div>'}</div>`;
   }).join('');
+  $('prodBoard').querySelectorAll('[data-prod-open]').forEach(el=>el.addEventListener('click',()=>{if(typeof window.openFurnitureOrder==='function')window.openFurnitureOrder(el.dataset.prodOpen,true);else alert('Карточка заказа пока недоступна');}));
   $('prodBoard').querySelectorAll('[data-stage]').forEach(el=>el.onchange=()=>move(el.dataset.stage,el.value));
   $('prodBoard').querySelectorAll('[data-prod-edit]').forEach(el=>el.onclick=()=>edit(el.dataset.prodEdit));
   $('prodBoard').querySelectorAll('[data-qc]').forEach(el=>el.onclick=()=>qcPrompt(el.dataset.qc));
