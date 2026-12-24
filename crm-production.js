@@ -123,7 +123,7 @@
   const o=rows.find(x=>String(x.id)===id);if(!o)return;
   const dialog=document.createElement('dialog');
   dialog.style.cssText='width:min(440px,90vw);max-height:85vh;overflow:auto;border:1px solid #ccc;border-radius:12px;padding:20px';
-  dialog.innerHTML=`<form><h2>Редактирование производства</h2><p>${esc(o.order_no)} — ${esc(o.title)}</p><label>Ответственный<input name="manager" value="${esc(o.manager)}"></label><label>Дата запуска<input type="date" name="production_start" value="${esc(o.production_start)}"></label><label>Плановая готовность<input type="date" name="production_due" value="${esc(o.production_due)}"></label><label>Этап<select name="production_stage">${steps.map(x=>`<option ${x===stageOf(o)?'selected':''}>${esc(x)}</option>`).join('')}</select></label><label>Комментарий / контроль качества<textarea name="quality_notes">${esc(o.quality_notes)}</textarea></label><p role="alert"></p><button class="btn primary" type="submit">Сохранить</button> <button class="btn" type="button" data-cancel>Отмена</button></form>`;
+  dialog.innerHTML=`<form><h2>Редактирование производства</h2><p>${esc(o.order_no)} — ${esc(o.title)}</p><label>Ответственный<input name="manager" value="${esc(o.manager)}"></label><label>Дата запуска<input type="date" name="production_start" value="${esc(o.production_start)}"></label><label>Плановая готовность<input type="date" name="production_due" value="${esc(o.production_due)}"></label><label>Этап<select name="production_stage">${steps.map(x=>`<option ${x===stageOf(o)?'selected':''}>${esc(x)}</option>`).join('')}</select></label><label>Комментарий / контроль качества<textarea name="quality_notes">${esc(o.quality_notes)}</textarea></label><p role="alert"></p><button class="btn primary" type="submit">Сохранить и закрыть</button> <button class="btn" type="button" data-cancel>Отмена</button></form>`;
   document.body.appendChild(dialog);const form=dialog.querySelector('form');
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   form.querySelector('[data-cancel]').onclick=()=>dialog.close();
@@ -162,7 +162,7 @@
   } else {
    await db.from('furniture_orders').update({production_stage:'Запущено',quality_notes:notes,updated_at:new Date().toISOString()}).eq('id',id);
   }
-  await load(); alert('Результат контроля качества сохранён.');
+  await load();
  }
  async function loadQC(){
   const panel=$('prodQcPanel');if(!panel)return;panel.classList.toggle('hidden');
