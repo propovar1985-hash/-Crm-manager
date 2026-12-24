@@ -408,7 +408,7 @@ input,select,textarea{padding:10px 11px;border:1px solid #d6deea;border-radius:8
 <label class="field">Источник<select name="source"><option>Рекомендация</option><option>Телефон</option><option>Сайт</option><option>WhatsApp</option><option>Telegram</option><option>Социальные сети</option><option>Повторный клиент</option><option>Другое</option></select></label>
 <label class="field">Статус<select name="status"><option>Новый</option><option>В работе</option><option>Постоянный</option></select></label>
 <label class="field">Ответственный<input name="manager"></label><label class="field">Адрес объекта<input name="address"></label>
-<label class="field wide">Комментарий<textarea name="notes" rows="3"></textarea></label></div><div class="actions"><button type="button" class="btn" onclick="hideClientForm()">Закрыть</button><button class="btn primary">Сохранить</button></div></form><div id="clientOrderHistory" class="client-order-history hidden"><h3>Заказы клиента</h3><div id="clientOrderRows" class="small">Загрузка…</div></div></div></div>
+<label class="field wide">Комментарий<textarea name="notes" rows="3"></textarea></label></div><div class="actions"><button type="button" class="btn" onclick="hideClientForm()">Отмена</button><button class="btn primary">Сохранить и закрыть</button></div></form><div id="clientOrderHistory" class="client-order-history hidden"><h3>Заказы клиента</h3><div id="clientOrderRows" class="small">Загрузка…</div></div></div></div>
 
 <div class="contact-sheet-backdrop" id="contactSheet" onclick="if(event.target===this)closeClientContact()"><div class="contact-sheet" role="dialog" aria-modal="true" aria-label="Связаться с клиентом"><div class="contact-sheet-handle"></div><div class="contact-sheet-number" id="contactSheetNumber"></div><a class="contact-sheet-action" id="contactCall">Позвонить</a><a class="contact-sheet-action" id="contactSms">Сообщение</a><a class="contact-sheet-action" id="contactWhatsApp" target="_blank" rel="noopener">WhatsApp</a><a class="contact-sheet-action" id="contactTelegram" target="_blank" rel="noopener">Telegram</a><button type="button" class="contact-sheet-action" id="contactMax" onclick="copyMaxContactNumber()">MAX — найти по номеру</button><button type="button" class="contact-sheet-cancel" onclick="closeClientContact()">Отмена</button></div></div>
 <div class="modal" id="dealModal"><div class="dialog"><h2 id="dealModalTitle">Новая сделка</h2><form id="dealForm"><input type="hidden" name="id"><div class="grid">
@@ -421,7 +421,7 @@ input,select,textarea{padding:10px 11px;border:1px solid #d6deea;border-radius:8
 <label class="field">Ответственный<input name="manager"></label>
 <label class="field">Следующий контакт<input name="next_contact_at" type="datetime-local"></label>
 <label class="field wide">Комментарий<textarea name="notes" rows="3"></textarea></label>
-</div><div class="actions"><button type="button" class="btn" onclick="hideDealForm()">Отмена</button><button class="btn primary">Сохранить сделку</button></div></form></div></div>
+</div><div class="actions"><button type="button" class="btn" onclick="hideDealForm()">Отмена</button><button class="btn primary">Сохранить и закрыть</button></div></form></div></div>
 
 <script>
 const SUPABASE_URL='https://zxgkodaeynzcprhnymee.supabase.co';
@@ -533,12 +533,11 @@ $('clientForm').addEventListener('submit',async e=>{
     const saved=clients.find(c=>c.id===(result.data?.id));
     if(!saved)throw new Error('Запись отправлена, но не появилась в списке. Обновите страницу и проверьте доступ к таблице clients.');
     hideClientForm();
-    alert('Карточка клиента сохранена.');
   }catch(err){
     console.error('Client save error:',err);
     alert('Не удалось сохранить клиента: '+(err?.message||String(err)));
   }finally{
-    if(saveButton){saveButton.disabled=false;saveButton.textContent='Сохранить';}
+    if(saveButton){saveButton.disabled=false;saveButton.textContent='Сохранить и закрыть';}
   }
 });
 function openClientContact(phone){const raw=String(phone||"").trim(),digits=raw.replace(/\D/g,"");if(!digits){alert("В карточке клиента нет корректного номера телефона.");return;}document.getElementById("contactSheetNumber").textContent=raw;document.getElementById("contactCall").href="tel:"+raw.replace(/[^+\d]/g,"");document.getElementById("contactSms").href="sms:"+raw.replace(/[^+\d]/g,"");document.getElementById("contactWhatsApp").href="https://wa.me/"+digits;document.getElementById("contactTelegram").href="https://t.me/+"+digits;document.getElementById("contactSheet").classList.add("open");}
@@ -804,7 +803,7 @@ try {
       <div class="order-drawer" id="orderDrawer"><div class="order-drawer-panel">
         <div class="order-drawer-head"><div><div class="small" id="orderNumber">НОВЫЙ ЗАКАЗ</div><h2 id="orderTitle">Карточка заказа</h2></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn" id="orderToPipeline" hidden>Показать в воронке</button><a class="btn" id="orderDiskButton" hidden target="_blank" rel="noopener noreferrer" style="text-decoration:none">Яндекс Диск ↗</a><button class="btn" id="orderClose">Закрыть ✕</button></div></div>
         <div class="order-tabs"><button class="btn" data-otab="main">Основное</button><button class="btn" data-otab="project">Замеры и проект</button><button class="btn" data-otab="materials">Материалы</button><button class="btn" data-otab="production">Производство</button><button class="btn" data-otab="history">История</button></div>
-        <form id="orderForm"><input type="hidden" name="id"><div id="orderTabBody"></div><div class="actions"><button type="button" class="btn" id="orderCancel">Отмена</button><button type="submit" class="btn primary">Сохранить заказ</button></div></form>
+        <form id="orderForm"><input type="hidden" name="id"><div id="orderTabBody"></div><div class="actions"><button type="button" class="btn" id="orderCancel">Отмена</button><button type="submit" class="btn primary">Сохранить и закрыть</button></div></form>
       </div></div>`;
     $('orderNew').addEventListener('click', () => openDrawer());
     $('orderToPipeline').addEventListener('click',()=>{
@@ -914,7 +913,7 @@ try {
     if(!o)return;
     Object.entries(o).forEach(([k,v])=>{const el=$('orderForm').elements[k];if(el)el.value=v??'';});
   }
-  function closeDrawer(){ $('orderDrawer').classList.remove('open'); activeId=null; }
+  function closeDrawer(saved=false){if(saved!==true&&$('orderForm').querySelector('.actions .primary')?.disabled)return; $('orderDrawer').classList.remove('open'); activeId=null; }
   async function load() {
     const {data,error}=await db.from('furniture_orders').select('*').order('created_at',{ascending:false});
     if(error){$('orderRows').innerHTML=`<tr><td colspan="6" class="error">Ошибка загрузки: ${esc(error.message)}. Проверьте установку SQL-миграции.</td></tr>`;return;}
@@ -941,6 +940,8 @@ try {
   }
   async function save(e) {
     e.preventDefault();
+    const saveButton=e.target.querySelector('.actions .primary');if(saveButton?.disabled)return;if(saveButton){saveButton.disabled=true;saveButton.textContent='Сохранение…';}
+    try{
     const f=Object.fromEntries(new FormData(e.target));
     const autoOrderNumber=window.crmOrderNumbers.isAutomatic($('orderForm'),String(f.order_no||'').trim());
     const {data:{user}}=await db.auth.getUser();
@@ -952,7 +953,6 @@ try {
     row.amount=Number(f.amount||0);
     if(row.order_no!==null)row.order_no=String(row.order_no).trim()||null;
     row.updated_at=new Date().toISOString();
-    try {
       let result;
       if(f.id) {
         result=await db.from('furniture_orders').update(row).eq('id',f.id).select().single();
@@ -961,16 +961,17 @@ try {
       }
       if(result.error){alert('Не удалось сохранить заказ: '+result.error.message);return;}
       const saved=result.data;
-      await uploadPendingOrderFiles(saved.id);
+      activeId=saved.id;$('orderForm').elements.id.value=saved.id;$('orderForm').elements.order_no.value=saved.order_no||'';window.crmOrderNumbers.cancel($('orderForm'));
+      if(typeof uploadPendingOrderFiles==='function')await uploadPendingOrderFiles(saved.id);
       const eventResult=await db.from('furniture_order_events').insert({order_id:saved.id,event_type:f.id?'Изменение заказа':'Создание заказа',details:'Карточка заказа сохранена',created_by:user?.id||null});
       if(eventResult.error)console.warn('Order saved, history event failed:',eventResult.error.message);
       await load();
       activeId=saved.id;$('orderForm').elements.id.value=saved.id;$('orderForm').elements.order_no.value=saved.order_no||'';window.crmOrderNumbers.cancel($('orderForm'));window.crmOrderNumbers.refresh(db).catch(e=>console.warn(e.message));$('orderNumber').textContent=saved.order_no||'ЗАКАЗ';$('orderTitle').textContent=saved.title||'Заказ';
-      alert('Заказ сохранён.');
+      closeDrawer(true);
     } catch(err) {
       console.error('Order save error:',err);
       alert('Ошибка при сохранении заказа: '+(err?.message||String(err)));
-    }
+    }finally{if(saveButton){saveButton.disabled=false;saveButton.textContent='Сохранить и закрыть';}}
   }
   async function loadHistory() {
     const {data,error}=await db.from('furniture_order_events').select('*').eq('order_id',activeId).order('created_at',{ascending:false});
@@ -1035,7 +1036,7 @@ try {
 
 </script>
 <script src="./crm-production-sync.js?v=1"></script>
-<script src="./crm-production.js?v=realtime-005"></script>
+<script src="./crm-production.js?v=save-close-006"></script>
 <script src="./crm-rest.js"></script>
 <script>
 window.__fullOrdersModuleEmbedded=true;
@@ -1092,7 +1093,7 @@ window.__fullOrdersModuleEmbedded=true;
       <div class="order-drawer" id="orderDrawer"><div class="order-drawer-panel">
         <div class="order-drawer-head"><div><div class="small" id="orderNumber">НОВЫЙ ЗАКАЗ</div><h2 id="orderTitle">Карточка заказа</h2></div><button class="btn" id="orderClose">Закрыть ✕</button></div>
         <div class="order-tabs"><button class="btn" data-otab="main">Основное</button><button class="btn" data-otab="project">Замеры и проект</button><button class="btn" data-otab="materials">Материалы</button><button class="btn" data-otab="production">Производство</button><button class="btn" data-otab="history">История</button></div>
-        <form id="orderForm"><input type="hidden" name="id"><div id="orderTabBody"></div><div class="actions"><button type="button" class="btn" id="orderCancel">Отмена</button><button class="btn primary">Сохранить заказ</button></div></form>
+        <form id="orderForm"><input type="hidden" name="id"><div id="orderTabBody"></div><div class="actions"><button type="button" class="btn" id="orderCancel">Отмена</button><button class="btn primary">Сохранить и закрыть</button></div></form>
       </div></div>`;
     $('orderNew').addEventListener('click', () => {openingOrder++;returnToPipeline=false;openDrawer();});
     $('orderClose').addEventListener('click', closeDrawer);
@@ -1196,7 +1197,8 @@ window.__fullOrdersModuleEmbedded=true;
     if(!o)return;
     Object.entries(o).forEach(([k,v])=>{const el=$('orderForm').elements[k];if(el)el.value=v??'';});
   }
-  function closeDrawer(){
+  function closeDrawer(saved=false){
+    if(saved!==true&&$('orderForm').querySelector('.actions .primary')?.disabled)return;
     openingOrder++;
     $('orderDrawer').classList.remove('open'); activeId=null; pendingOrderFiles.lidar=[];pendingOrderFiles.project=[];
     if(returnToPipeline){
@@ -1316,6 +1318,8 @@ window.__fullOrdersModuleEmbedded=true;
   }
   async function save(e) {
     e.preventDefault();
+    const saveButton=e.target.querySelector('.actions .primary');if(saveButton?.disabled)return;if(saveButton){saveButton.disabled=true;saveButton.textContent='Сохранение…';}
+    try{
     const f=Object.fromEntries(new FormData(e.target));
     const autoOrderNumber=window.crmOrderNumbers.isAutomatic($('orderForm'),String(f.order_no||'').trim());
     const {data:{user}}=await db.auth.getUser();
@@ -1327,7 +1331,6 @@ window.__fullOrdersModuleEmbedded=true;
     row.amount=Number(f.amount||0);
     if(row.order_no!==null)row.order_no=String(row.order_no).trim()||null;
     row.updated_at=new Date().toISOString();
-    try {
       let result;
       if(f.id) result=await db.from('furniture_orders').update(row).eq('id',f.id).select().single();
       else {
@@ -1335,16 +1338,17 @@ window.__fullOrdersModuleEmbedded=true;
       }
       if(result.error){alert('Не удалось сохранить заказ: '+result.error.message);return;}
       const saved=result.data;
-      await uploadPendingOrderFiles(saved.id);
+      activeId=saved.id;$('orderForm').elements.id.value=saved.id;$('orderForm').elements.order_no.value=saved.order_no||'';window.crmOrderNumbers.cancel($('orderForm'));
+      if(typeof uploadPendingOrderFiles==='function')await uploadPendingOrderFiles(saved.id);
       const eventResult=await db.from('furniture_order_events').insert({order_id:saved.id,event_type:f.id?'Изменение заказа':'Создание заказа',details:'Карточка заказа сохранена',created_by:user?.id||null});
       if(eventResult.error)console.warn('Order saved, history event failed:',eventResult.error.message);
       await load();
       activeId=saved.id;$('orderForm').elements.id.value=saved.id;$('orderForm').elements.order_no.value=saved.order_no||'';window.crmOrderNumbers.cancel($('orderForm'));window.crmOrderNumbers.refresh(db).catch(e=>console.warn(e.message));$('orderNumber').textContent=saved.order_no||'ЗАКАЗ';$('orderTitle').textContent=saved.title||'Заказ';
-      alert('Заказ сохранён.');
+      closeDrawer(true);
     } catch(err) {
       console.error('Order save error:',err);
       alert('Ошибка при сохранении заказа: '+(err?.message||String(err)));
-    }
+    }finally{if(saveButton){saveButton.disabled=false;saveButton.textContent='Сохранить и закрыть';}}
   }
   async function loadHistory() {
     const {data,error}=await db.from('furniture_order_events').select('*').eq('order_id',activeId).order('created_at',{ascending:false});
@@ -1439,7 +1443,7 @@ window.__fullOrdersModuleEmbedded=true;
           <label>Срок<input name="due_date" type="date"></label>
           <label>Стоимость, ₽<input name="amount" type="number" min="0" step="0.01"></label>
           <label class="wide">Описание<textarea name="description"></textarea></label>
-          <div class="wide actions"><button type="button" class="btn" id="fallbackOrderCancel">Отмена</button><button class="btn primary">Сохранить заказ</button></div>
+          <div class="wide actions"><button type="button" class="btn" id="fallbackOrderCancel">Отмена</button><button class="btn primary">Сохранить и закрыть</button></div>
         </form>
       </div>`;
     $('fallbackOrderNew').onclick=()=>{$('fallbackOrderForm').reset();$('fallbackOrderFormPanel').style.display='block';window.crmOrderNumbers.fill(db,$('fallbackOrderForm'));};
@@ -1478,7 +1482,6 @@ window.__fullOrdersModuleEmbedded=true;
       await db.from('furniture_order_events').insert({order_id:data.id,event_type:'Создание заказа',details:'Карточка заказа создана'});
       $('fallbackOrderForm').reset();$('fallbackOrderFormPanel').style.display='none';
       await loadOrders();
-      alert('Заказ сохранён');
     }catch(err){alert('Не удалось сохранить заказ: '+(err.message||String(err)));}
   }
 
@@ -1599,12 +1602,12 @@ window.__fullOrdersModuleEmbedded=true;
   enableDrag();
 })();
 </script>
-<script src="./crm-calendar.js?v=calendar-delete-001"></script>
-<script src="./crm-measurements.js?v=load-guard-d97e2b9"></script>
-<script src="./crm-estimates.js?v=sheet-facades-033"></script>
+<script src="./crm-calendar.js?v=save-close-002"></script>
+<script src="./crm-measurements.js?v=save-close-001"></script>
+<script src="./crm-estimates.js?v=save-close-034"></script>
 <script src="./crm-wardrobe-studio.js?v=sheet-facades-033"></script>
 <script src="./crm-woodworking-test.js?v=parallel-test-001"></script>
-<script src="./crm-suppliers.js?v=syntax-fix-de01e3b"></script>
+<script src="./crm-suppliers.js?v=save-close-002"></script>
 <script>if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('SW registration:',e)));}</script>
 
 <script>
