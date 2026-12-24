@@ -942,6 +942,7 @@ try {
   async function save(e) {
     e.preventDefault();
     const f=Object.fromEntries(new FormData(e.target));
+    const autoOrderNumber=window.crmOrderNumbers.isAutomatic($('orderForm'),String(f.order_no||'').trim());
     const {data:{user}}=await db.auth.getUser();
     const row={};
     Object.keys(fields).forEach(()=>{});
@@ -956,7 +957,7 @@ try {
       if(f.id) {
         result=await db.from('furniture_orders').update(row).eq('id',f.id).select().single();
       } else {
-        result=await window.crmOrderNumbers.insert(db,{...row,created_by:user?.id||null},window.crmOrderNumbers.isAutomatic($('orderForm'),row.order_no));
+        result=await window.crmOrderNumbers.insert(db,{...row,created_by:user?.id||null},autoOrderNumber);
       }
       if(result.error){alert('Не удалось сохранить заказ: '+result.error.message);return;}
       const saved=result.data;
@@ -1316,6 +1317,7 @@ window.__fullOrdersModuleEmbedded=true;
   async function save(e) {
     e.preventDefault();
     const f=Object.fromEntries(new FormData(e.target));
+    const autoOrderNumber=window.crmOrderNumbers.isAutomatic($('orderForm'),String(f.order_no||'').trim());
     const {data:{user}}=await db.auth.getUser();
     const row={};
     Object.keys(fields).forEach(()=>{});
@@ -1329,7 +1331,7 @@ window.__fullOrdersModuleEmbedded=true;
       let result;
       if(f.id) result=await db.from('furniture_orders').update(row).eq('id',f.id).select().single();
       else {
-        result=await window.crmOrderNumbers.insert(db,{...row,created_by:user?.id||null},window.crmOrderNumbers.isAutomatic($('orderForm'),row.order_no));
+        result=await window.crmOrderNumbers.insert(db,{...row,created_by:user?.id||null},autoOrderNumber);
       }
       if(result.error){alert('Не удалось сохранить заказ: '+result.error.message);return;}
       const saved=result.data;
