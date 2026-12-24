@@ -26,7 +26,7 @@
       <label class="field">Окончание<input name="end_time" type="time"></label>
       <label class="field wide">Связанный клиент / заказ<input name="related_label" placeholder="Например, Кухня — Иванов"></label>
       <label class="field wide">Описание<textarea name="description" rows="3"></textarea></label>
-      </div><div class="actions"><button type="button" class="btn danger" id="calDelete" style="display:none;margin-right:auto">Удалить</button><button type="button" class="btn" id="calCancel">Отмена</button><button class="btn primary">Сохранить</button></div><p class="small" id="calError"></p></form></div></div>`;
+      </div><div class="actions"><button type="button" class="btn danger" id="calDelete" style="display:none;margin-right:auto">Удалить</button><button type="button" class="btn" id="calCancel">Отмена</button><button class="btn primary">Сохранить и закрыть</button></div><p class="small" id="calError"></p></form></div></div>`;
     $('calPrev').onclick=()=>shift(-1);$('calNext').onclick=()=>shift(1);$('calToday').onclick=()=>{cursor=new Date();cursor.setDate(1);render();};
     $('calMode').onchange=e=>{mode=e.target.value;render();};$('calStaff').onchange=render;$('calType').onchange=render;
     $('calAdd').onclick=()=>openForm(dateKey(new Date()));$('calCancel').onclick=closeForm;$('calDelete').onclick=deleteEvent;
