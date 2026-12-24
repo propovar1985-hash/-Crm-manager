@@ -45,7 +45,7 @@
   <div class="wide m-upload-zone" data-measure-upload="lidar" tabindex="0"><b>Файлы замера и LiDAR</b><span class="small">Перетащите сюда файлы или нажмите для выбора. До 90 МБ на файл.</span><input type="file" id="mLidar" multiple hidden><div id="mFilesLidar" class="m-file small">Файлы не выбраны</div></div>
   <div class="wide m-upload-zone" data-measure-upload="project" tabindex="0"><b>Проект, чертежи и документация</b><span class="small">PDF, DWG, файлы БАЗИС, изображения и другие документы.</span><input type="file" id="mProject" multiple hidden><div id="mFilesProject" class="m-file small">Файлы не выбраны</div></div>
   <label class="wide">Дополнительная ссылка на проект / чертёж<input name="project_path" type="url" placeholder="https://…" id="mProjectPath"><span id="mProjectPathPreview" class="small"></span></label>
-  </div><div class="actions"><button type="button" class="btn" id="mCancel">Отмена</button><button class="btn primary">Сохранить замер</button></div></form></div></div>`;
+  </div><div class="actions"><button type="button" class="btn" id="mCancel">Отмена</button><button class="btn primary">Сохранить и закрыть</button></div></form></div></div>`;
   $('mNew').onclick=()=>open();$('mClose').onclick=close;$('mCancel').onclick=close;
   $('mModal').onclick=e=>{if(e.target.id==='mModal')close()};
   $('mSearch').oninput=render;$('mRefresh').onclick=load;$('mForm').onsubmit=save;
@@ -137,13 +137,13 @@
   renderProjectPathLink(form.elements.project_path.value);
   $('mModal').classList.add('open');renderFiles('lidar');renderFiles('project');renderChecklist();if(row?.id){await loadMeasurementFiles(row.id);await loadChecklist(row.id);}
  }
- function close(){const done=Object.values(checklistState).filter(Boolean).length,total=checklistTotal(),left=total-done;if(left>0&&!confirm('В чек-листе замера осталось '+left+' непоставленных галочек из '+total+'. Замер ещё не завершён. Всё равно закрыть карточку?'))return;$('mModal').classList.remove('open');active=null}
+ function close(saved=false){if(saved!==true&&$('mForm').querySelector('.actions .primary')?.disabled)return;const done=Object.values(checklistState).filter(Boolean).length,total=checklistTotal(),left=total-done;if(saved!==true&&left>0&&!confirm('В чек-листе замера осталось '+left+' непоставленных галочек из '+total+'. Замер ещё не завершён. Всё равно закрыть карточку?'))return;$('mModal').classList.remove('open');active=null}
  async function save(e){
-  e.preventDefault();const total=checklistTotal(),done=checklistSections.reduce((n,s,si)=>n+s.items.filter((_,ii)=>checklistState[si+'_'+ii]===true).length,0),missing=total-done;if(missing>0){alert('Нельзя сохранить замер: не отмечено пунктов — '+missing+' из '+total+'. Пройдите весь чек-лист и поставьте все галочки.');const first=$('mChecklistSections').querySelector('input:not(:checked)');if(first){first.scrollIntoView({behavior:'smooth',block:'center'});first.focus();}return;}const f=Object.fromEntries(new FormData(e.target));const {data:{user}}=await db.auth.getUser();
+  e.preventDefault();const saveButton=e.target.querySelector('.actions .primary');if(saveButton?.disabled)return;if(saveButton){saveButton.disabled=true;saveButton.textContent='Сохранение…';}try{const total=checklistTotal(),done=checklistSections.reduce((n,s,si)=>n+s.items.filter((_,ii)=>checklistState[si+'_'+ii]===true).length,0),missing=total-done;if(missing>0){alert('Нельзя сохранить замер: не отмечено пунктов — '+missing+' из '+total+'. Пройдите весь чек-лист и поставьте все галочки.');const first=$('mChecklistSections').querySelector('input:not(:checked)');if(first){first.scrollIntoView({behavior:'smooth',block:'center'});first.focus();}return;}const f=Object.fromEntries(new FormData(e.target));const {data:{user}}=await db.auth.getUser();
   const row={client_name:f.client_name.trim(),phone:f.phone||null,address:f.address||null,order_id:f.order_id||null,measured_at:f.measured_at||null,manager:f.manager||null,room_name:f.room_name||null,room_length_mm:f.room_length_mm?Number(f.room_length_mm):null,room_width_mm:f.room_width_mm?Number(f.room_width_mm):null,room_height_mm:f.room_height_mm?Number(f.room_height_mm):null,wall_dimensions:f.wall_dimensions||null,openings_notes:f.openings_notes||null,utilities_notes:f.utilities_notes||null,comments:f.comments||null,project_path:f.project_path||null,updated_at:new Date().toISOString()};
   const result=active?await db.from('furniture_measurements').update(row).eq('id',active).select().single():await db.from('furniture_measurements').insert({...row,created_by:user?.id||null}).select().single();
   if(result.error){alert('Не удалось сохранить замер: '+result.error.message);return}
-  const saved=result.data;
+  const saved=result.data;active=saved.id;
   try{await saveChecklist(saved.id);}catch(err){alert('Замер сохранён, но чек-лист не записан: '+err.message+'. Выполните SQL-миграцию для чек-листа.');return;}
   for(const kind of ['lidar','project']){
    for(const file of pendingFiles[kind]){
@@ -154,7 +154,8 @@
    }
    pendingFiles[kind]=[];
   }
-  await loadMeasurementFiles(saved.id);await load();close();alert('Замер сохранён. Файлы отправлены на Яндекс Диск.');
+  await loadMeasurementFiles(saved.id);close(true);await load();
+  }catch(err){alert('Не удалось завершить сохранение замера: '+(err?.message||String(err)));}finally{if(saveButton){saveButton.disabled=false;saveButton.textContent='Сохранить и закрыть';}}
  }
  function init(){
   if(!$('measure'))return;
