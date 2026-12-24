@@ -35,7 +35,7 @@
   <label>Скидка, %<input name="discount_percent" type="number" min="0" max="100" step=".1" value="0"></label>
   <label>Активность<select name="is_active"><option value="true">Активен</option><option value="false">Отключён</option></select></label>
   <label class="wide">Примечание<textarea name="notes" rows="2" placeholder="Условия, особенности прайса, контакты"></textarea></label>
-  </div><div class="actions"><button type="button" class="btn" id="supplierCancel">Отмена</button><button class="btn primary">Сохранить</button></div></form></div></div>`;
+  </div><div class="actions"><button type="button" class="btn" id="supplierCancel">Отмена</button><button class="btn primary">Сохранить и закрыть</button></div></form></div></div>`;
   $('supplierAdd').onclick=()=>openForm();$('supplierRefresh').onclick=load;
   $('supplierSearch').oninput=render;$('supplierTypeFilter').onchange=render;
   $('supplierCancel').onclick=closeForm;$('supplierModal').onclick=e=>{if(e.target.id==='supplierModal')closeForm()};
