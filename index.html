@@ -15,6 +15,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./crm-document-links.js?v=1"></script>
+<script src="./crm-order-numbers.js?v=1"></script>
 <!-- Three.js загружается по запросу только при открытии 3D-конструктора -->
 <style>
 :root{--nav:#142033;--nav2:#20334f;--blue:#285fe8;--bg:#f3f5f9;--line:#e3e8ef;--muted:#748094;--ink:#1d2939;--green:#16834a;--red:#c0392b}
@@ -187,6 +188,7 @@ input,select,textarea{padding:10px 11px;border:1px solid #d6deea;border-radius:8
 
 /* Sales pipeline visual refresh: compact header, clear colored stages, subtle motion */
 #leads>.head{align-items:center;margin-bottom:10px}
+#nextOrderHint{display:inline-flex;align-items:center;gap:6px;align-self:center;white-space:nowrap;padding:5px 9px;border:1px solid #c9d8ec;border-radius:8px;background:#eef5ff;color:#203b61;font-size:12px;font-weight:700;line-height:1.3}#nextOrderNumber{font-size:14px;font-weight:850;font-variant-numeric:tabular-nums}@media(max-width:680px){#nextOrderHint{font-size:10px;padding:4px 6px;gap:4px}#nextOrderNumber{font-size:12px}}
 #leads>.head h1{font-size:23px;margin:0}
 #leads>.head .muted{font-size:12px;margin-top:2px}
 #leads>.head>div:last-child .btn{padding:7px 10px;font-size:12px}
@@ -383,7 +385,7 @@ input,select,textarea{padding:10px 11px;border:1px solid #d6deea;border-radius:8
   <div class="panel"><div class="tools"><input id="clientSearch" placeholder="Поиск: имя, телефон, email" oninput="renderClients()"><select id="clientStatus" onchange="renderClients()" style="max-width:180px"><option value="">Все статусы</option><option>Новый</option><option>В работе</option><option>Постоянный</option></select></div><div class="scroll"><table><thead><tr><th>КЛИЕНТ</th><th>ТЕЛЕФОН</th><th>EMAIL</th><th>ИСТОЧНИК</th><th>ОТВЕТСТВЕННЫЙ</th><th>СТАТУС</th><th></th></tr></thead><tbody id="clientRows"></tbody></table></div></div>
 </section>
 <section id="leads" class="hidden">
-  <div class="head"><div><h1>Воронка продаж</h1><div class="muted">Путь клиента от заявки до договора</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="openCompletedModal()">Завершённые <span id="completedCount">0</span></button><button class="btn primary" onclick="showDealForm()">＋ Новая сделка</button></div></div>
+  <div class="head"><div><h1>Воронка продаж</h1><div class="muted">Путь клиента от заявки до договора</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span id="nextOrderHint" aria-live="polite">Следующий заказ: <strong id="nextOrderNumber">—</strong></span><button class="btn" onclick="openCompletedModal()">Завершённые <span id="completedCount">0</span></button><button class="btn primary" onclick="showDealForm()">＋ Новая сделка</button></div></div>
   <div class="panel"><div class="tools"><input id="dealSearch" placeholder="Поиск по сделкам, клиентам, телефону" oninput="renderDeals()"></div><div id="dealSummary" class="muted">Загрузка сделок…</div></div>
   <div id="pipelineOrderSource" class="panel pipeline-order-source" style="margin-top:15px"><b>Заказы для переноса в воронку</b><div class="small" style="margin:5px 0 10px">Перетащите заказ в нужный этап. Заказ останется в разделе «Заказы».</div><div id="pipelineOrderPool" class="pipeline-order-pool">Загрузка заказов…</div></div><div id="pipeline" class="pipeline"></div>
 </section>
@@ -492,7 +494,7 @@ async function initApp(){
     $('authGate').style.display='flex';
   }
 }
-function tab(id){Object.keys(tabNames).forEach(k=>{const section=$(k);if(section)section.classList.toggle('hidden',k!==id);});document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if($('where'))$('where').textContent=tabNames[id]||id;if(id==='clients')renderClients();if(id==='leads')renderDeals();}
+function tab(id){Object.keys(tabNames).forEach(k=>{const section=$(k);if(section)section.classList.toggle('hidden',k!==id);});document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if($('where'))$('where').textContent=tabNames[id]||id;if(id==='clients')renderClients();if(id==='leads'){renderDeals();if(window.__crmAuthenticated)window.crmOrderNumbers.refresh(db).catch(e=>console.warn(e.message));}}
 document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
 async function loadClients(){const {data,error}=await db.from('clients').select('*').order('created_at',{ascending:false});if(error){$('connectionState').textContent='Ошибка загрузки клиентов: '+error.message;return;}clients=data||[];renderClients();updateDashboard();fillClientOptions();}
 function showClientForm(client=null){$('clientForm').reset();$('clientForm').elements.id.value=client?.id||'';$('clientModalTitle').textContent=client?'Карточка клиента':'Новый клиент';$('clientOrderHistory').classList.toggle('hidden',!client);$('clientOrderRows').textContent='Загрузка заказов…';if(client)Object.entries(client).forEach(([k,v])=>{if($('clientForm').elements[k])$('clientForm').elements[k].value=v??'';});$('clientModal').classList.add('open');if(client)loadClientOrderHistory(client);}
@@ -549,7 +551,7 @@ function fillClientOptions(){$('clientOptions').innerHTML=clients.map(c=>`<optio
 function fillStageOptions(selected=stages[0]){$('dealStage').innerHTML=stages.map(s=>`<option ${s===selected?'selected':''}>${esc(s)}</option>`).join('');}
 let pipelineOrders=[];
 function normalizePipelineOrderStage(stage){const s=String(stage||'').trim();if(stages.includes(s))return s;const map={'Новый':'Просчёт','Новая заявка':'Просчёт','Первичный контакт':'Просчёт','Выяснение потребностей':'Просчёт','Расчёт и КП':'Просчёт','Ожидает предоплату':'Договор и оплата','Договор и предоплата':'Договор и оплата','3D-проект':'Проектирование','В производстве':'Производство','Контроль качества':'Производство','Готов к доставке':'Производство','Доставка':'Монтаж'};return map[s]||s;}
-async function loadPipelineOrders(){const {data,error}=await db.from('furniture_orders').select('id,order_no,title,client_name,phone,manager,amount,stage,due_date').order('created_at',{ascending:false});if(error){$('pipelineOrderPool').textContent='Не удалось загрузить заказы: '+error.message;pipelineOrders=[];return;}pipelineOrders=(data||[]).map(o=>({...o,stage:normalizePipelineOrderStage(o.stage)}));}
+async function loadPipelineOrders(){const {data,error}=await db.from('furniture_orders').select('id,order_no,title,client_name,phone,manager,amount,stage,due_date').order('created_at',{ascending:false});if(error){$('pipelineOrderPool').textContent='Не удалось загрузить заказы: '+error.message;pipelineOrders=[];return;}pipelineOrders=(data||[]).map(o=>({...o,stage:normalizePipelineOrderStage(o.stage)}));window.crmOrderNumbers.refresh(db).catch(e=>console.warn(e.message));}
 async function loadDeals(){const {data,error}=await db.from('crm_deals').select('*').order('created_at',{ascending:false});if(error){$('dealSummary').textContent='Не удалось загрузить сделки: '+error.message;return;}deals=data||[];await loadPipelineOrders();renderDeals();updateDashboard();}
 function findDealClient(name){const key=String(name||'').trim().toLocaleLowerCase('ru');return key?clients.find(c=>String(c.full_name||'').trim().toLocaleLowerCase('ru')===key):null;}
 function syncDealClient(forcePhone=false){const form=$('dealForm');const client=findDealClient(form.elements.client_name.value);if(!client)return;const phone=form.elements.phone;if(client.phone&&(forcePhone||!phone.value.trim()))phone.value=client.phone;}
@@ -892,6 +894,7 @@ try {
   function openDrawer(order=null) {
     activeId=order?.id||null;
     $('orderForm').reset();
+    window.crmOrderNumbers.cancel($('orderForm'));
     $('orderForm').elements.id.value=activeId||'';
     $('orderTitle').textContent=order?.title||'Новый заказ';
     $('orderNumber').textContent=order?.order_no||'НОВЫЙ ЗАКАЗ';
@@ -902,7 +905,7 @@ try {
     if(diskUrl)diskButton.href=diskUrl;else diskButton.removeAttribute('href');
     showTab('main');
     refreshClientOptions();
-    if(order) populateTab(order);
+    if(order) populateTab(order);else window.crmOrderNumbers.fill(db,$('orderForm'));
     window.crmDocumentLinks.syncOrderForm($('orderForm'));
     $('orderDrawer').classList.add('open');
   }
@@ -953,21 +956,7 @@ try {
       if(f.id) {
         result=await db.from('furniture_orders').update(row).eq('id',f.id).select().single();
       } else {
-        const autoNumber=!row.order_no;
-        const prefix='З-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'-';
-        if(autoNumber) {
-          const {data:todayOrders,error:numberError}=await db.from('furniture_orders').select('order_no').like('order_no',prefix+'%');
-          if(numberError)throw new Error('Не удалось получить номер заказа: '+numberError.message);
-          const used=new Set((todayOrders||[]).map(x=>String(x.order_no)));
-          let n=1;
-          while(used.has(prefix+String(n).padStart(3,'0')))n++;
-          row.order_no=prefix+String(n).padStart(3,'0');
-        }
-        result=await db.from('furniture_orders').insert({...row,created_by:user?.id||null}).select().single();
-        if(result.error?.code==='23505' && autoNumber) {
-          row.order_no=prefix+Date.now().toString().slice(-8);
-          result=await db.from('furniture_orders').insert({...row,created_by:user?.id||null}).select().single();
-        }
+        result=await window.crmOrderNumbers.insert(db,{...row,created_by:user?.id||null},window.crmOrderNumbers.isAutomatic($('orderForm'),row.order_no));
       }
       if(result.error){alert('Не удалось сохранить заказ: '+result.error.message);return;}
       const saved=result.data;
@@ -975,7 +964,7 @@ try {
       const eventResult=await db.from('furniture_order_events').insert({order_id:saved.id,event_type:f.id?'Изменение заказа':'Создание заказа',details:'Карточка заказа сохранена',created_by:user?.id||null});
       if(eventResult.error)console.warn('Order saved, history event failed:',eventResult.error.message);
       await load();
-      activeId=saved.id;$('orderForm').elements.id.value=saved.id;$('orderNumber').textContent=saved.order_no||'ЗАКАЗ';$('orderTitle').textContent=saved.title||'Заказ';
+      activeId=saved.id;$('orderForm').elements.id.value=saved.id;$('orderForm').elements.order_no.value=saved.order_no||'';window.crmOrderNumbers.cancel($('orderForm'));window.crmOrderNumbers.refresh(db).catch(e=>console.warn(e.message));$('orderNumber').textContent=saved.order_no||'ЗАКАЗ';$('orderTitle').textContent=saved.title||'Заказ';
       alert('Заказ сохранён.');
     } catch(err) {
       console.error('Order save error:',err);
@@ -1190,12 +1179,13 @@ window.__fullOrdersModuleEmbedded=true;
     activeId=order?.id||null;
     pendingOrderFiles.lidar=[];pendingOrderFiles.project=[];savedOrderFiles={lidar:[],project:[]};
     $('orderForm').reset();
+    window.crmOrderNumbers.cancel($('orderForm'));
     $('orderForm').elements.id.value=activeId||'';
     $('orderTitle').textContent=order?.title||'Новый заказ';
     $('orderNumber').textContent=order?.order_no||'НОВЫЙ ЗАКАЗ';
     showTab('main');
     refreshClientOptions();
-    if(order) populateTab(order);
+    if(order) populateTab(order);else window.crmOrderNumbers.fill(db,$('orderForm'));
     window.crmDocumentLinks.syncOrderForm($('orderForm'));
     $('orderDrawer').classList.add('open');
     if(order?.id)loadOrderFiles(order.id);else{renderOrderFiles('lidar');renderOrderFiles('project');}
@@ -1339,21 +1329,7 @@ window.__fullOrdersModuleEmbedded=true;
       let result;
       if(f.id) result=await db.from('furniture_orders').update(row).eq('id',f.id).select().single();
       else {
-        if(!row.order_no) {
-          const prefix='З-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'-';
-          const {data:todayOrders,error:numberError}=await db.from('furniture_orders').select('order_no').like('order_no',prefix+'%');
-          if(numberError)throw new Error('Не удалось получить номер заказа: '+numberError.message);
-          const used=new Set((todayOrders||[]).map(x=>String(x.order_no)));
-          let n=1;
-          while(used.has(prefix+String(n).padStart(3,'0')))n++;
-          row.order_no=prefix+String(n).padStart(3,'0');
-        }
-        result=await db.from('furniture_orders').insert({...row,created_by:user?.id||null}).select().single();
-        if(result.error?.code==='23505' && String(row.order_no||'').startsWith('З-')) {
-          const prefix='З-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'-';
-          row.order_no=prefix+Date.now().toString().slice(-8);
-          result=await db.from('furniture_orders').insert({...row,created_by:user?.id||null}).select().single();
-        }
+        result=await window.crmOrderNumbers.insert(db,{...row,created_by:user?.id||null},window.crmOrderNumbers.isAutomatic($('orderForm'),row.order_no));
       }
       if(result.error){alert('Не удалось сохранить заказ: '+result.error.message);return;}
       const saved=result.data;
@@ -1361,7 +1337,7 @@ window.__fullOrdersModuleEmbedded=true;
       const eventResult=await db.from('furniture_order_events').insert({order_id:saved.id,event_type:f.id?'Изменение заказа':'Создание заказа',details:'Карточка заказа сохранена',created_by:user?.id||null});
       if(eventResult.error)console.warn('Order saved, history event failed:',eventResult.error.message);
       await load();
-      activeId=saved.id;$('orderForm').elements.id.value=saved.id;$('orderNumber').textContent=saved.order_no||'ЗАКАЗ';$('orderTitle').textContent=saved.title||'Заказ';
+      activeId=saved.id;$('orderForm').elements.id.value=saved.id;$('orderForm').elements.order_no.value=saved.order_no||'';window.crmOrderNumbers.cancel($('orderForm'));window.crmOrderNumbers.refresh(db).catch(e=>console.warn(e.message));$('orderNumber').textContent=saved.order_no||'ЗАКАЗ';$('orderTitle').textContent=saved.title||'Заказ';
       alert('Заказ сохранён.');
     } catch(err) {
       console.error('Order save error:',err);
@@ -1451,6 +1427,7 @@ window.__fullOrdersModuleEmbedded=true;
       <div class="panel" id="fallbackOrderFormPanel" style="display:none;margin-top:14px">
         <h2>Новый заказ</h2>
         <form id="fallbackOrderForm" class="grid">
+          <label>Номер заказа<input name="order_no" placeholder="Присвоится автоматически"></label>
           <label>Клиент *<input name="client_name" required></label>
           <label>Название изделия *<input name="title" required placeholder="Например, кухня"></label>
           <label>Телефон<input name="phone"></label>
@@ -1463,7 +1440,7 @@ window.__fullOrdersModuleEmbedded=true;
           <div class="wide actions"><button type="button" class="btn" id="fallbackOrderCancel">Отмена</button><button class="btn primary">Сохранить заказ</button></div>
         </form>
       </div>`;
-    $('fallbackOrderNew').onclick=()=>{$('fallbackOrderFormPanel').style.display='block';};
+    $('fallbackOrderNew').onclick=()=>{$('fallbackOrderForm').reset();$('fallbackOrderFormPanel').style.display='block';window.crmOrderNumbers.fill(db,$('fallbackOrderForm'));};
     $('fallbackOrderCancel').onclick=()=>{$('fallbackOrderFormPanel').style.display='none';};
     $('fallbackOrderSearch').oninput=renderRows;
     $('fallbackOrderForm').onsubmit=saveOrder;
@@ -1493,7 +1470,8 @@ window.__fullOrdersModuleEmbedded=true;
     row.amount=Number(row.amount||0);
     if(!row.due_date)row.due_date=null;
     try{
-      const {data,error}=await db.from('furniture_orders').insert(row).select().single();
+      row.order_no=String(row.order_no||'').trim()||null;
+      const {data,error}=await window.crmOrderNumbers.insert(db,row,window.crmOrderNumbers.isAutomatic($('fallbackOrderForm'),row.order_no));
       if(error)throw error;
       await db.from('furniture_order_events').insert({order_id:data.id,event_type:'Создание заказа',details:'Карточка заказа создана'});
       $('fallbackOrderForm').reset();$('fallbackOrderFormPanel').style.display='none';
