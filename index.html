@@ -22,7 +22,9 @@
 *{box-sizing:border-box}body{margin:0;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink)}
 button,input,select,textarea{font:inherit}button{cursor:pointer}
 .app{min-height:100vh;display:grid;grid-template-columns:245px 1fr}.side{background:var(--nav);color:#fff;padding:20px 13px;display:flex;flex-direction:column}
-.logo{font-size:21px;font-weight:800;line-height:1.2;padding:8px 10px 24px}.navbtn{display:block;width:100%;padding:12px 13px;border:0;border-radius:9px;background:transparent;color:#dbe4f4;text-align:left;margin:2px 0}.navbtn.active,.navbtn:hover{background:var(--nav2);color:#fff}.nav-group{margin:5px 0;border-top:1px solid #ffffff20;border-bottom:1px solid #ffffff20;padding:5px 0}.nav-group summary{list-style:none;cursor:pointer;padding:11px 13px;border-radius:9px;color:#fff;font-weight:750}.nav-group summary::-webkit-details-marker{display:none}.nav-group summary::after{content:'▸';float:right;color:#aebbd0;transition:transform .15s}.nav-group[open] summary::after{transform:rotate(90deg)}.nav-group summary:hover{background:var(--nav2)}.nav-group-items{padding-left:10px}.nav-group-items .navbtn{font-size:14px;padding:10px 11px}.navbtn[draggable="true"]{cursor:grab}.navbtn.dragging{opacity:.35;cursor:grabbing}.nav-drop-target{outline:2px dashed #8fb4ff;outline-offset:-3px;background:#29476d!important}.nav-group-items{min-height:12px}.side.nav-drop-target{background:#1b2d47}
+.logo{font-size:21px;font-weight:800;line-height:1.2;padding:8px 10px 24px}.navbtn{display:block;width:100%;padding:12px 13px;border:0;border-radius:9px;background:transparent;color:#dbe4f4;text-align:left;margin:2px 0}.navbtn.active,.navbtn:hover{background:var(--nav2);color:#fff}.nav-group{margin:5px 0;border-top:1px solid #ffffff20;border-bottom:1px solid #ffffff20;padding:5px 0}.nav-group .admin-toggle{display:block;width:100%;text-align:left;background:transparent;border:0;touch-action:manipulation;cursor:pointer;padding:11px 13px;border-radius:9px;color:#fff;font-weight:750}.nav-group .admin-toggle::after{content:'▸';float:right;color:#aebbd0;transition:transform .15s}.admin-toggle[aria-expanded="true"]::after{transform:rotate(90deg)}.nav-group .admin-toggle:hover{background:var(--nav2)}#adminItems[hidden],#adminJournalLink[hidden]{display:none!important}
+#authGate{z-index:2000}
+.nav-group-items{padding-left:10px}.nav-group-items .navbtn{font-size:14px;padding:10px 11px}.navbtn[draggable="true"]{cursor:grab}.navbtn.dragging{opacity:.35;cursor:grabbing}.nav-drop-target{outline:2px dashed #8fb4ff;outline-offset:-3px;background:#29476d!important}.nav-group-items{min-height:12px}.side.nav-drop-target{background:#1b2d47}
 main{min-width:0}.top{min-height:65px;background:#fff;border-bottom:1px solid var(--line);padding:17px 25px;font-weight:650;display:flex;justify-content:space-between;align-items:center;gap:12px}.top-right{display:flex;align-items:center;gap:10px;font-weight:400}.content{padding:25px;max-width:1600px;margin:auto}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:19px}h1{margin:0 0 5px;font-size:28px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:18px}.card,.panel{background:#fff;border:1px solid var(--line);border-radius:13px;padding:17px}.label{font-size:12px;color:var(--muted)}.num{font-size:28px;font-weight:760;margin-top:8px}.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:10px 14px;font-weight:650}.btn:hover{filter:brightness(.98)}.primary{background:var(--blue);color:#fff;border-color:var(--blue)}.danger{color:var(--red)}.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.tools input{max-width:420px}
 input,select,textarea{padding:10px 11px;border:1px solid #d6deea;border-radius:8px;width:100%;background:#fff;color:var(--ink)}textarea{resize:vertical}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid #edf0f4}th{font-size:11px;color:var(--muted);letter-spacing:.04em}.scroll{overflow:auto}.pill{display:inline-block;background:#edf2ff;color:#3157b7;border-radius:20px;padding:4px 9px;font-size:12px}.empty{text-align:center;padding:35px;color:var(--muted)}
@@ -86,7 +88,7 @@ input,select,textarea{padding:10px 11px;border:1px solid #d6deea;border-radius:8
  .logo{display:none!important}
  .side>.navbtn{width:100%!important;min-width:0;white-space:normal!important;text-align:center!important;font-size:11px!important;line-height:1.15;padding:8px 3px!important;margin:0!important;min-height:36px;display:flex;align-items:center;justify-content:center}
  .side>.nav-group{grid-column:1/-1;width:100%;margin:0!important;padding:0!important;border:0!important}
- .nav-group summary{text-align:center;padding:8px 10px!important;font-size:12px;background:#20334f;border-radius:8px}
+ .nav-group .admin-toggle{text-align:center;padding:8px 10px!important;font-size:12px;background:#20334f;border-radius:8px}
  .nav-group-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px 0 0!important}
  .nav-group-items .navbtn{font-size:11px!important;padding:8px 3px!important;min-width:0;white-space:normal}
  .top{gap:6px;flex-wrap:wrap;padding:9px 11px!important}
@@ -138,13 +140,14 @@ input,select,textarea{padding:10px 11px;border:1px solid #d6deea;border-radius:8
  }
  .side>.nav-group{position:relative!important;display:block!important;flex:0 0 auto!important;grid-column:auto!important;
   width:auto!important;margin:0!important;padding:0!important;border:0!important}
- .side>.nav-group>summary{height:36px;display:flex;align-items:center;gap:4px;padding:6px 9px!important;
+ .side>.nav-group>.admin-toggle{height:36px;display:flex;align-items:center;gap:4px;padding:6px 9px!important;
   font-size:11px!important;white-space:nowrap;background:var(--nav2);border-radius:8px}
- .nav-group summary::after{margin-left:3px}
+ .nav-group .admin-toggle::after{margin-left:3px}
  .nav-group-items{display:none;position:fixed;top:calc(54px + env(safe-area-inset-top));right:8px;z-index:1002;
   min-width:180px;padding:7px!important;background:var(--nav);border:1px solid #ffffff30;border-radius:10px;
   box-shadow:0 8px 24px #0004}
- .nav-group[open] .nav-group-items{display:block!important}
+ #adminItems:not([hidden]){display:block!important;max-height:calc(100vh - 60px - env(safe-area-inset-top));overflow-y:auto;white-space:nowrap}
+ #adminItems .navbtn{min-height:44px!important;font-size:14px!important;width:100%!important}
  .nav-group-items .navbtn{display:block!important;width:100%!important;min-height:34px;padding:8px 10px!important;
   margin:2px 0!important;font-size:11px!important;text-align:left!important;white-space:nowrap!important}
  main{min-width:0;width:100%;padding-top:calc(54px + env(safe-area-inset-top))!important}
@@ -174,7 +177,7 @@ input,select,textarea{padding:10px 11px;border:1px solid #d6deea;border-radius:8
   gap:3px!important;
  }
  .side>.navbtn{height:32px!important;min-height:32px!important;padding:5px 7px!important;font-size:10px!important}
- .side>.nav-group>summary{height:32px!important;padding:5px 7px!important;font-size:10px!important}
+ .side>.nav-group>.admin-toggle{height:32px!important;padding:5px 7px!important;font-size:10px!important}
  .nav-group-items{top:calc(42px + env(safe-area-inset-top))!important}
  main{padding-top:calc(42px + env(safe-area-inset-top))!important}
  .top{min-width:0!important;width:100%!important;display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
@@ -364,13 +367,14 @@ input,select,textarea{padding:10px 11px;border:1px solid #d6deea;border-radius:8
   <button class="navbtn" data-tab="measure">⌖ Замеры и проекты</button>
   <button class="navbtn" data-tab="calc">▱ Расчёты</button>
   <button class="navbtn" data-tab="settings">⚙ Настройки</button>
-  <details class="nav-group">
-    <summary>⚙ Админ</summary>
-    <div class="nav-group-items">
+  <div class="nav-group">
+    <button id="adminToggle" type="button" class="admin-toggle" aria-expanded="false" aria-controls="adminItems">⚙ Админ</button>
+    <div class="nav-group-items" id="adminItems" hidden>
       <button class="navbtn" data-tab="suppliers">▧ Поставщики</button>
       <button class="navbtn" data-tab="team">♧ Сотрудники</button>
+      <button class="navbtn" type="button" id="adminJournalLink" hidden>♧ Сотрудники · Входы</button>
     </div>
-  </details>
+  </div>
 </aside>
 <main>
 <header class="top"><div>Мастер мебельщик / <span id="where">Обзор</span></div><div class="top-right"><span id="userEmail"></span><button class="btn" onclick="signOut()">Выйти</button></div></header>
@@ -499,7 +503,7 @@ async function initApp(){
   }
 }
 function tab(id){Object.keys(tabNames).forEach(k=>{const section=$(k);if(section)section.classList.toggle('hidden',k!==id);});document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if($('where'))$('where').textContent=tabNames[id]||id;if(id==='clients')renderClients();if(id==='leads'){renderDeals();if(window.__crmAuthenticated)window.crmOrderNumbers.refresh(db).catch(e=>console.warn(e.message));}}
-document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
+document.querySelectorAll('.navbtn[data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
 async function loadClients(){const {data,error}=await db.from('clients').select('*').order('created_at',{ascending:false});if(error){$('connectionState').textContent='Ошибка загрузки клиентов: '+error.message;return;}clients=data||[];renderClients();updateDashboard();fillClientOptions();}
 function showClientForm(client=null){$('clientForm').reset();$('clientForm').elements.id.value=client?.id||'';$('clientModalTitle').textContent=client?'Карточка клиента':'Новый клиент';$('clientOrderHistory').classList.toggle('hidden',!client);$('clientOrderRows').textContent='Загрузка заказов…';if(client)Object.entries(client).forEach(([k,v])=>{if($('clientForm').elements[k])$('clientForm').elements[k].value=v??'';});$('clientModal').classList.add('open');if(client)loadClientOrderHistory(client);}
 function hideClientForm(){$('clientModal').classList.remove('open');}
@@ -1632,6 +1636,41 @@ window.__fullOrdersModuleEmbedded=true;
   });
   restore();
   enableDrag();
+
+  const toggle=document.getElementById('adminToggle');
+  const journal=document.getElementById('adminJournalLink');
+  const phone=window.matchMedia('(max-width:680px)');
+  function setAdminOpen(open){
+    if(open && !window.__crmAuthenticated)return;
+    // Keep a route to the journal even if the user's saved layout moved Team.
+    journal.hidden=!!adminItems.querySelector('[data-tab="team"]');
+    // Keep the popup outside the horizontally scrolling toolbar on small screens.
+    const host=open&&phone.matches?document.body:admin;
+    if(adminItems.parentElement!==host)host.appendChild(adminItems);
+    adminItems.hidden=!open;
+    toggle.setAttribute('aria-expanded',String(open));
+    if(open && !phone.matches)admin.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  toggle.addEventListener('click',()=>setAdminOpen(adminItems.hidden));
+  journal.addEventListener('click',()=>window.tab('team'));
+  adminItems.addEventListener('click',e=>{
+    if(!e.target.closest('button'))return;
+    setAdminOpen(false);
+    if(e.target.closest('[data-tab="team"],[data-tab="suppliers"],#adminJournalLink')){
+      document.querySelectorAll('#crmFavoritesSection,#tasks,#knowledge,#catalog,#service').forEach(el=>el.classList.add('hidden'));
+      window.scrollTo(0,0);
+    }
+  });
+  document.addEventListener('click',e=>{
+    if(!adminItems.hidden&&!admin.contains(e.target)&&!adminItems.contains(e.target))setAdminOpen(false);
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!adminItems.hidden){setAdminOpen(false);toggle.focus();}
+  });
+  function resizeAdmin(){if(!adminItems.hidden)setAdminOpen(true);}
+  if(phone.addEventListener)phone.addEventListener('change',resizeAdmin);
+  else phone.addListener(resizeAdmin);
+  window.crmDb?.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')setAdminOpen(false);});
 })();
 </script>
 <script src="./crm-calendar.js?v=save-close-002"></script>
@@ -1639,7 +1678,7 @@ window.__fullOrdersModuleEmbedded=true;
 <script src="./crm-estimates.js?v=save-close-034"></script>
 <script src="./crm-wardrobe-studio.js?v=sheet-facades-033"></script>
 <script src="./crm-woodworking-test.js?v=parallel-test-001"></script>
-<script src="./crm-suppliers.js?v=save-close-002"></script>
+<script src="./crm-suppliers.js?v=admin-003"></script>
 <script src="./crm-employee-access.js?v=1"></script>
 <script>if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('SW registration:',e)));}</script>
 
