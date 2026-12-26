@@ -480,7 +480,7 @@ async function initApp(){
     $('authGate').style.display='flex';
     const {data:roleData,error:roleError}=await db.rpc('production_portal_v2');
     if(roleError||typeof roleData?.admin!=='boolean')throw new Error('Не удалось подтвердить права доступа.');
-    if(!roleData.admin){location.replace('./production-employee.html?v=28');return;}
+    if(!roleData.admin){location.replace('./production-employee.html?v=29');return;}
     window.__crmAuthenticated=true;
     $('authGate').style.display='none';
     $('userEmail').textContent=session.user.email||'';
@@ -1640,6 +1640,7 @@ window.__fullOrdersModuleEmbedded=true;
 <script src="./crm-wardrobe-studio.js?v=sheet-facades-033"></script>
 <script src="./crm-woodworking-test.js?v=parallel-test-001"></script>
 <script src="./crm-suppliers.js?v=save-close-002"></script>
+<script src="./crm-employee-access.js?v=1"></script>
 <script>if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('SW registration:',e)));}</script>
 
 <script>
