@@ -492,7 +492,7 @@ function initApp(knownSession=null){
    const {data:roleData,error:roleError}=await db.rpc('production_portal_v2');
    if(epoch!==authEpoch||signingOut)return;
    if(roleError||typeof roleData?.admin!=='boolean')throw new Error('Не удалось подтвердить права доступа. '+(roleError?.message||''));
-   if(!roleData.admin){location.replace('./production-employee.html?v=29');return;}
+   if(!roleData.admin){location.replace('./production-employee.html?v=30');return;}
    window.__crmAuthenticated=true;$('authGate').style.display='none';$('userEmail').textContent=session.user.email||'';
    setAuthMessage('');
    $('connectionState').textContent='Подключено к Supabase. Клиенты и сделки сохраняются в облачной базе.';
@@ -1083,7 +1083,7 @@ try {
 
 </script>
 <script src="./crm-production-sync.js?v=1"></script>
-<script src="./crm-production.js?v=save-close-006"></script>
+<script src="./crm-production.js?v=all-orders-007"></script>
 <script src="./crm-rest.js"></script>
 <script>
 window.__fullOrdersModuleEmbedded=true;
