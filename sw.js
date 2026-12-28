@@ -1,4 +1,4 @@
-const CACHE='master-mebelshchik-shell-v4';
+const CACHE='master-mebelshchik-shell-v5';
 const ROOT=new URL('./',self.registration.scope).href;
 const INDEX=new URL('index.html',ROOT).href;
 const SHELL=[ROOT,INDEX,new URL('manifest.webmanifest',ROOT).href,new URL('assets/app-icon.svg',ROOT).href,new URL('assets/app-icon-152.png',ROOT).href,new URL('assets/app-icon-167.png',ROOT).href,new URL('assets/app-icon-180.png',ROOT).href,new URL('assets/app-icon-192.png',ROOT).href,new URL('assets/app-icon-512.png',ROOT).href];

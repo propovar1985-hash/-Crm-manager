@@ -565,7 +565,7 @@ function renderClients(){const q=($('clientSearch')?.value||'').toLowerCase(),st
 function editClient(id){const c=clients.find(x=>x.id===id);if(c)showClientForm(c);}
 async function removeClient(id){if(!confirm('Удалить карточку клиента?'))return;const {error}=await db.from('clients').delete().eq('id',id);if(error){alert('Ошибка удаления: '+error.message);return;}await loadClients();}
 function fillClientOptions(){$('clientOptions').innerHTML=clients.map(c=>`<option value="${esc(c.full_name)}"></option>`).join('');}
-function fillStageOptions(selected=stages[0]){$('dealStage').innerHTML=stages.map(s=>`<option ${s===selected?'selected':''}>${esc(s)}</option>`).join('');}
+function fillStageOptions(selected=stages[0]){const opts=[...new Set([...stages,'Завершено',...(selected?[selected]:[])])];$('dealStage').innerHTML=opts.map(s=>`<option ${s===selected?'selected':''}>${esc(s)}</option>`).join('');}
 let pipelineOrders=[];
 function normalizePipelineOrderStage(stage){const s=String(stage||'').trim();if(stages.includes(s))return s;const map={'Новый':'Просчёт','Новая заявка':'Просчёт','Первичный контакт':'Просчёт','Выяснение потребностей':'Просчёт','Расчёт и КП':'Просчёт','Ожидает предоплату':'Договор и оплата','Договор и предоплата':'Договор и оплата','3D-проект':'Проектирование','В производстве':'Производство','Контроль качества':'Производство','Готов к доставке':'Производство','Доставка':'Монтаж'};return map[s]||s;}
 async function loadPipelineOrders(){const {data,error}=await db.from('furniture_orders').select('id,order_no,title,client_name,phone,manager,amount,stage,due_date').order('created_at',{ascending:false});if(error){$('pipelineOrderPool').textContent='Не удалось загрузить заказы: '+error.message;pipelineOrders=[];return;}pipelineOrders=(data||[]).map(o=>({...o,stage:normalizePipelineOrderStage(o.stage)}));window.crmOrderNumbers.refresh(db).catch(e=>console.warn(e.message));}
@@ -612,15 +612,49 @@ function renderDeals(){
  $('pipeline').innerHTML=activeStages.map(stage=>{const group=activeDeals.filter(d=>d.stage===stage);const orderGroup=inPipeline.filter(o=>o.stage===stage);return `<div class="stage" data-drop-stage="${esc(stage)}"><div class="stage-head"><span>${esc(stage)}</span><span>${group.length+orderGroup.length}</span></div>${orderGroup.map(o=>orderPipelineCard(o)).join('')}${group.map(d=>`<article class="deal"><div class="deal-title">${esc(d.title)}</div><div>${esc(d.client_name)}</div><div class="deal-meta">${esc(d.phone||'Телефон не указан')}<br>Ответственный: ${esc(d.manager||'—')}<br>${d.next_contact_at?'Контакт: '+new Date(d.next_contact_at).toLocaleString('ru-RU'):''}</div><div class="deal-amount">${money(d.amount)}</div><div class="deal-controls"><select aria-label="Этап сделки" onchange="moveDeal('${d.id}',this.value)">${stages.map(st=>`<option ${st===d.stage?'selected':''}>${esc(st)}</option>`).join('')}</select><button class="btn" onclick="editDeal('${d.id}')">✎</button><button class="btn danger" onclick="removeDeal('${d.id}')">×</button></div></article>`).join('')}${!group.length&&!orderGroup.length?'<div class="small">Нет сделок и заказов</div>':''}</div>`;}).join('');
  bindOrderDragAndDrop();updateDashboard();
 }
+function parseCompletedAmount(value){
+ const raw=String(value??'').trim().replace(/[\s\u00a0\u202f]/g,'').replace(',','.');
+ if(!/^\d+(?:\.\d{1,2})?$/.test(raw))return null;
+ const n=Number(raw);
+ return Number.isFinite(n)&&n>=0&&n<=999999999999.99?n:null;
+}
 function openCompletedModal(){
  const isDone=v=>['завершено','завершён','завершена','завершён успешно','успешно завершено','закрыто','выполнено'].includes(String(v||'').trim().toLocaleLowerCase('ru'));
  const doneDeals=deals.filter(d=>isDone(d.stage));
  const doneOrders=pipelineOrders.filter(o=>isDone(o.stage));
  let modal=$('completedModal');
  if(!modal){modal=document.createElement('div');modal.id='completedModal';modal.style.cssText='position:fixed;inset:0;z-index:120;background:#10182899;display:flex;align-items:center;justify-content:center;padding:18px';modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});document.body.appendChild(modal);}
- const rows=[...doneOrders.map(o=>({type:'Заказ',id:o.id,number:o.order_no||'Без номера',title:o.title||'Без названия',client:o.client_name||'—',amount:o.amount})),...doneDeals.map(d=>({type:'Сделка',number:'',title:d.title||'Без названия',client:d.client_name||'—',amount:d.amount}))];
- modal.innerHTML=`<div style="background:#fff;border-radius:16px;width:min(850px,100%);max-height:85vh;overflow:auto;padding:22px;box-shadow:0 20px 60px #0003"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px"><div><h2 style="margin:0">Завершённые</h2><div class="small">Заказы и сделки, переведённые на этап «Завершено»</div></div><button class="btn" onclick="document.getElementById('completedModal')?.remove()">Закрыть ✕</button></div>${rows.length?'<div class="scroll"><table style="width:100%;border-collapse:collapse"><thead><tr><th>ТИП</th><th>НОМЕР</th><th>ИЗДЕЛИЕ / СДЕЛКА</th><th>КЛИЕНТ</th><th>СУММА</th></tr></thead><tbody>'+rows.map(r=>'<tr'+(r.id?' data-completed-order-row="'+esc(r.id)+'"':'')+'><td>'+esc(r.type)+'</td><td>'+(r.id?'<button type="button" class="order-open" data-completed-order="'+esc(r.id)+'">'+esc(r.number)+'</button>':esc(r.number))+'</td><td>'+esc(r.title)+'</td><td>'+esc(r.client)+'</td><td>'+money(r.amount)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="small" style="padding:30px;text-align:center">Пока нет завершённых заказов и сделок. Переведите карточку на этап «Завершено».</div>'}</div>`;
- modal.querySelectorAll('[data-completed-order-row]').forEach(row=>row.addEventListener('click',()=>{modal.remove();openPipelineOrder(row.dataset.completedOrderRow);}));
+ const rows=[...doneOrders.map(o=>({kind:'order',type:'Заказ',id:o.id,number:o.order_no||'Без номера',title:o.title||'Без названия',client:o.client_name||'—',amount:o.amount})),...doneDeals.map(d=>({kind:'deal',type:'Сделка',id:d.id,number:'—',title:d.title||'Без названия',client:d.client_name||'—',amount:d.amount}))];
+ modal.innerHTML='<div style="background:#fff;border-radius:16px;width:min(1080px,100%);max-height:85vh;overflow:auto;padding:18px;box-shadow:0 20px 60px #0003"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px"><div><h2 style="margin:0">Завершённые</h2><div class="small">Измените стоимость и сохраните её — этап заказа не изменится.</div></div><button class="btn" data-completed-close>Закрыть ✕</button></div><div class="scroll">'+(rows.length?'<table style="width:100%;border-collapse:collapse"><thead><tr><th>ТИП</th><th>НОМЕР</th><th>ИЗДЕЛИЕ / СДЕЛКА</th><th>КЛИЕНТ</th><th>СУММА, ₽</th><th>КАРТОЧКА</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.type)+'</td><td><button type="button" class="order-open" data-completed-open="'+esc(r.id)+'" data-kind="'+r.kind+'">'+esc(r.number)+'</button></td><td>'+esc(r.title)+'</td><td>'+esc(r.client)+'</td><td><form data-completed-save="'+esc(r.id)+'" data-kind="'+r.kind+'" style="display:flex;gap:6px;align-items:center"><input name="amount" type="text" inputmode="decimal" required aria-label="Стоимость '+esc(r.number)+'" style="width:130px;font-size:16px" value="'+esc(Number(r.amount||0).toLocaleString('ru-RU',{useGrouping:false,maximumFractionDigits:2}))+'"><button class="btn primary" type="submit">Сохранить</button></form><div class="small" role="status" style="white-space:normal;max-width:235px"></div></td><td><button type="button" class="btn" data-completed-open="'+esc(r.id)+'" data-kind="'+r.kind+'">Изменить</button></td></tr>').join('')+'</tbody></table>':'<div class="small" style="padding:30px;text-align:center">Пока нет завершённых заказов и сделок.</div>')+'</div><p data-completed-total style="font-weight:700"></p></div>';
+ const total=()=>{modal.querySelector('[data-completed-total]').textContent='Заказы: '+money(doneOrders.reduce((sum,item)=>sum+Number(item.amount||0),0))+' · Сделки: '+money(doneDeals.reduce((sum,item)=>sum+Number(item.amount||0),0));};
+ total();
+ modal.querySelector('[data-completed-close]').onclick=()=>modal.remove();
+ modal.querySelectorAll('[data-completed-open]').forEach(button=>button.onclick=()=>{
+  modal.remove();
+  if(button.dataset.kind==='order')openPipelineOrder(button.dataset.completedOpen);
+  else editDeal(button.dataset.completedOpen);
+ });
+ modal.querySelectorAll('[data-completed-save]').forEach(form=>form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const amount=parseCompletedAmount(form.elements.amount.value),status=form.parentElement.querySelector('[role=status]'),button=form.querySelector('button');
+  if(button.disabled)return;
+  if(amount===null){status.textContent='Введите сумму от 0, не более двух знаков после запятой.';return;}
+  const isOrder=form.dataset.kind==='order';
+  const id=form.dataset.completedSave;
+  const list=isOrder?pipelineOrders:deals;
+  const item=list.find(x=>String(x.id)===id);
+  if(!item||!isDone(item.stage)){status.textContent='Заказ или сделка уже не завершены. Откройте список заново.';return;}
+  button.disabled=true;form.elements.amount.disabled=true;status.textContent='Сохранение…';
+  try{
+   const {data,error}=await db.from(isOrder?'furniture_orders':'crm_deals').update({amount,updated_at:new Date().toISOString()}).eq('id',id).eq('stage',item.stage).select('id,amount,stage').single();
+   if(error||!data)throw new Error(error?.message||'Изменение не сохранено');
+   item.amount=data.amount;
+   const cached=(isOrder?doneOrders:doneDeals).find(x=>String(x.id)===id);if(cached)cached.amount=data.amount;
+   form.elements.amount.value=Number(data.amount).toLocaleString('ru-RU',{useGrouping:false,maximumFractionDigits:2});
+   total();renderDeals();status.textContent='Сохранено';
+  }catch(err){status.textContent='Не удалось сохранить: '+(err?.message||String(err));}
+  finally{button.disabled=false;form.elements.amount.disabled=false;}
+ }));
  modal.style.display='flex';
 }
 function openPipelineOrder(id){
@@ -950,6 +984,7 @@ try {
     diskButton.hidden=!diskUrl;
     if(diskUrl)diskButton.href=diskUrl;else diskButton.removeAttribute('href');
     showTab('main');
+    $('orderForm').elements.stage.querySelectorAll('[data-extra-stage]').forEach(option=>option.remove());
     refreshClientOptions();
     if(order) populateTab(order);else window.crmOrderNumbers.fill(db,$('orderForm'));
     window.crmDocumentLinks.syncOrderForm($('orderForm'));
@@ -958,6 +993,7 @@ try {
   function populateTab(order=null) {
     const o=order||orders.find(x=>x.id===activeId);
     if(!o)return;
+    const stageField=$('orderForm').elements.stage;stageField.querySelectorAll('[data-extra-stage]').forEach(option=>option.remove());if(o.stage&&!Array.from(stageField.options).some(option=>option.value===o.stage)){const option=new Option(o.stage,o.stage);option.dataset.extraStage='1';stageField.add(option);}
     Object.entries(o).forEach(([k,v])=>{const el=$('orderForm').elements[k];if(el)el.value=v??'';});
   }
   function closeDrawer(saved=false){if(saved!==true&&$('orderForm').querySelector('.actions .primary')?.disabled)return; $('orderDrawer').classList.remove('open'); activeId=null;if(legacyReturnToPipeline){legacyReturnToPipeline=false;window.tab('leads');loadPipelineOrders().then(()=>{if(!$('leads').classList.contains('hidden'))renderDeals();}).catch(err=>console.warn('Pipeline refresh:',err));} }
@@ -1085,7 +1121,7 @@ try {
 
 </script>
 <script src="./crm-production-sync.js?v=1"></script>
-<script src="./crm-production.js?v=manual-hide-009"></script>
+<script src="./crm-production.js?v=completed-amount-010"></script>
 <script src="./crm-rest.js"></script>
 <script>
 window.__fullOrdersModuleEmbedded=true;
@@ -1235,6 +1271,7 @@ window.__fullOrdersModuleEmbedded=true;
     $('orderTitle').textContent=order?.title||'Новый заказ';
     $('orderNumber').textContent=order?.order_no||'НОВЫЙ ЗАКАЗ';
     showTab('main');
+    $('orderForm').elements.stage.querySelectorAll('[data-extra-stage]').forEach(option=>option.remove());
     refreshClientOptions();
     if(order) populateTab(order);else window.crmOrderNumbers.fill(db,$('orderForm'));
     window.crmDocumentLinks.syncOrderForm($('orderForm'));
@@ -1244,6 +1281,7 @@ window.__fullOrdersModuleEmbedded=true;
   function populateTab(order=null) {
     const o=order||orders.find(x=>x.id===activeId);
     if(!o)return;
+    const stageField=$('orderForm').elements.stage;stageField.querySelectorAll('[data-extra-stage]').forEach(option=>option.remove());if(o.stage&&!Array.from(stageField.options).some(option=>option.value===o.stage)){const option=new Option(o.stage,o.stage);option.dataset.extraStage='1';stageField.add(option);}
     Object.entries(o).forEach(([k,v])=>{const el=$('orderForm').elements[k];if(el)el.value=v??'';});
   }
   function closeDrawer(saved=false){
