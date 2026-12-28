@@ -104,53 +104,74 @@
    col.addEventListener('drop',async e=>{e.preventDefault();col.classList.remove('drop-target');const id=e.dataTransfer.getData('text/plain');if(id)await move(id,col.dataset.prodDrop);});
   });
  }
+ function visibleProductionTotals(orders,credit,override=null){
+  const cents=value=>Math.round((Number(value)||0)*100);
+  let cost=0,allocated=0,protectedPaid=0;
+  for(const order of orders){cost+=cents(order.materials)+cents(order.labor);const paid=cents(order.paid);allocated+=paid;if(order.active===false)protectedPaid+=paid;}
+  const unallocated=cents(credit),actual=allocated+unallocated,paid=override===null?actual:cents(override);
+  return {cost:cost/100,allocated:allocated/100,actual:actual/100,paid:paid/100,protectedPaid:protectedPaid/100,unallocated:unallocated/100,debt:Math.max(0,cost-paid)/100,excess:Math.max(0,paid-cost)/100};
+ }
  async function accounts(background=false){
  background=background===true;const root=$('prodAccounts');if(!root)return false;if(background&&syncBlocked())return false;const version=++accountVersion;
  const {data,error}=await db.rpc('production_portal_v2');
-  const hiddenIds=data?.admin?(data.hidden_orders||[]).map(o=>o.id):[];
-  const hiddenResult=hiddenIds.length?await db.from('production_settlements').select('order_id,materials,labor,paid').in('order_id',hiddenIds):{data:[],error:null};
  if(version!==accountVersion||(background&&syncBlocked()))return false;
  if(error||!data?.admin){if(!background)root.textContent=error?.message||'Нет доступа';return background;}
- const snapshot=JSON.stringify([data,hiddenResult.data,hiddenResult.error?.message]);if(background&&snapshot===accountSnapshot)return true;const scroll=root.scrollLeft;const hiddenOpen=root.querySelector('[data-hidden-orders]')?.open||false;
+ const snapshot=JSON.stringify(data);if(background&&snapshot===accountSnapshot)return true;const scroll=root.scrollLeft;const hiddenOpen=root.querySelector('[data-hidden-orders]')?.open||false;
  const fmt=n=>Number(n).toLocaleString('ru-RU',{maximumFractionDigits:2});
- root.innerHTML='<h2>Расчёты с производством</h2><table><thead><tr>'+['Заказ','Плановая готовность','Материалы, ₽','Производство, ₽','К оплате, ₽','Оплачено, ₽','Остаток, ₽','Действие'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody></tbody></table><p data-all-total style="font-weight:700"></p><p class="muted" style="font-weight:700">Ниже — расчёт только по видимым текущим заказам в производстве (с учётом переплаты). Общий итог по всем заказам указан вверху.</p><p data-total></p><p role="status"></p>';
- const body=root.querySelector('tbody');const status=root.querySelector('[role=status]');const credit=Number(data.credit||0);const bar=document.createElement('form');bar.style.cssText='display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:14px;margin:12px 0;background:#e0edff;border-radius:10px;color:#172033';bar.innerHTML='<label style="font-weight:700">Общая сумма оплаты, ₽<input name="amount" type="text" inputmode="decimal" placeholder="100 000" required style="display:block;width:200px;margin-top:6px;font-size:20px"></label><button class="btn primary" type="submit">Распределить оплату</button><button class="btn" type="button" data-credit>Распределить переплату</button>';root.querySelector('h2').after(bar);const summary=document.createElement('div');summary.style.cssText='padding:14px;background:#fff1c2;color:#172033;border-radius:10px;margin-bottom:12px;font-weight:700';summary.textContent='Нераспределённая переплата: '+credit.toLocaleString('ru-RU')+' ₽. Автоматически распределяется только на видимые текущие заказы в производстве с указанной стоимостью. Завершённые заказы можно корректировать вручную в строке.';bar.after(summary);
-  const overall=document.createElement('div');overall.style.cssText='padding:14px;background:#edf6ee;border:1px solid #b5d7bd;border-radius:10px;margin-bottom:12px;color:#172033;font-size:15px';
-  if(hiddenResult.error){overall.textContent='Общий итог недоступен: не удалось загрузить суммы скрытых заказов. '+hiddenResult.error.message;}
-  else{const entries=[...(data.account_orders||data.orders||[]),...(hiddenResult.data||[])];const cost=entries.reduce((s,o)=>s+Number(o.materials||0)+Number(o.labor||0),0),allocated=entries.reduce((s,o)=>s+Number(o.paid||0),0),paid=allocated+credit;const heading=document.createElement('strong');heading.textContent='Всего перечислено производству: '+fmt(paid)+' ₽';heading.style.fontSize='20px';overall.append(heading);const detail=document.createElement('div');detail.style.cssText='margin-top:6px;line-height:1.55';detail.textContent='По всем заказам, в том числе завершённым и скрытым: по заказам оплачено '+fmt(allocated)+' ₽ + нераспределённая переплата '+fmt(credit)+' ₽. Указанная стоимость '+fmt(cost)+' ₽ · '+(cost>=paid?'не хватает до указанной стоимости '+fmt(cost-paid)+' ₽':'перечислено сверх указанной стоимости '+fmt(paid-cost)+' ₽')+'.';overall.append(detail);
-  const overallForm=document.createElement('form');overallForm.style.cssText='display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-top:12px';overallForm.innerHTML='<label style="font-weight:700">Исправить общую оплату, ₽<input name="actual" type="number" inputmode="decimal" min="0" max="999999999999" step="0.01" required style="display:block;width:180px;margin-top:4px;font-size:16px"></label><button class="btn" type="submit">Сохранить общую оплату</button>';
-  overallForm.elements.actual.value=paid.toFixed(2);overall.append(overallForm);
-  overallForm.onsubmit=async event=>{
-   event.preventDefault();const input=overallForm.elements.actual,button=overallForm.querySelector('button'),target=Number(input.value);
-   if(moving||button.disabled||!input.checkValidity()||input.value==='')return;
-   if(visibilityBaseline.some(([el,value])=>el!==input&&el.value!==value)){status.textContent='Сначала сохраните или отмените другие изменённые суммы.';return;}
-   if(Math.abs(target-paid)<0.005){status.textContent='Общая оплата уже равна этой сумме.';return;}
-   const preserved=(data.account_orders||data.orders||[]).filter(o=>o.active===false).reduce((s,o)=>s+Number(o.paid||0),0)+(hiddenResult.data||[]).reduce((s,o)=>s+Number(o.paid||0),0);
-   const activeTotal=Math.round((target-preserved)*100)/100;
-   if(activeTotal<0){status.textContent='Общая сумма меньше уже сохранённой оплаты по завершённым и другим неактивным/скрытым заказам ('+fmt(preserved)+' ₽). Исправьте их оплаты вручную.';return;}
-   if(!confirm('Установить общую оплату всех заказов: '+fmt(target)+' ₽? Оплаты завершённых, скрытых и остальных неактивных заказов сохранятся. Оплаты текущих видимых заказов будут заново распределены, остаток попадёт в переплату.'))return;
-   moving=true;button.disabled=true;input.disabled=true;
-   try{
-    const fresh=await db.rpc('production_portal_v2');if(fresh.error||!fresh.data?.admin)throw new Error(fresh.error?.message||'Нет доступа');
-    const ids=(fresh.data.hidden_orders||[]).map(o=>o.id);
-    const freshHidden=ids.length?await db.from('production_settlements').select('order_id,materials,labor,paid').in('order_id',ids):{data:[],error:null};
-    if(freshHidden.error)throw new Error(freshHidden.error.message);
-    const stableRows=xs=>JSON.stringify([...xs].map(o=>[String(o.order_id||o.id),o.active??null,o.materials??null,o.labor??null,o.paid??null]).sort((a,b)=>a[0].localeCompare(b[0])));
-    if(Number(fresh.data.credit||0)!==credit||stableRows(fresh.data.account_orders||fresh.data.orders||[])!==stableRows(data.account_orders||data.orders||[])||stableRows(freshHidden.data||[])!==stableRows(hiddenResult.data||[])){await accounts();const note=root.querySelector('[role=status]');if(note)note.textContent='Данные изменились. Проверьте обновлённые суммы и повторите корректировку.';return;}
-    const result=await db.rpc('production_replace_total_paid',{p_total:activeTotal});if(result.error)throw new Error(result.error.message);
-    await accounts();const note=root.querySelector('[role=status]');if(note)note.textContent='Общая оплата скорректирована до '+fmt(target)+' ₽.';
-   }catch(error){status.textContent='Не удалось скорректировать общую оплату: '+error.message;}
-   finally{moving=false;button.disabled=false;input.disabled=false;}
-  };
-  }
-  root.querySelector('h2').after(overall);
-  const pay=bar.querySelector('[type=submit]');const advance=bar.querySelector('[data-credit]');async function allocate(amount){pay.disabled=advance.disabled=true;try{const {error}=await db.rpc('production_allocate_payment',{p_amount:amount});if(error)status.textContent=error.message;else {await accounts();const note=root.querySelector('[role=status]');if(note)note.textContent='Оплата распределена. Смотрите столбец «Оплачено» и остаток переплаты над таблицей.'}}finally{pay.disabled=advance.disabled=false}}bar.onsubmit=async e=>{e.preventDefault();const raw=bar.elements.amount.value.replace(/\s/g,'').replace(',','.');const amount=Number(raw);if(!raw||!Number.isFinite(amount)||amount<=0||Math.abs(amount*100-Math.round(amount*100))>0.00001){status.textContent='Введите положительную сумму в рублях';return}if(confirm('Распределить '+amount.toLocaleString('ru-RU')+' ₽ между видимыми текущими заказами?'))await allocate(amount)};advance.onclick=()=>allocate(0);
- const footer=root.querySelector('[data-total]');footer.style.cssText='display:flex;gap:12px;flex-wrap:wrap;align-items:end';footer.innerHTML=['К оплате (текущие)','Оплачено (текущие + переплата)','Осталось (текущие)','Переплата'].map((label,i)=>'<label style="font-weight:700">'+label+'<input style="display:block;width:145px" type="number" min="0" step="0.01" data-total-field="'+i+'" '+(i===0?'readonly':'')+'></label>').join('')+'<button class="btn primary" type="button">Сохранить текущие итоги</button>';const fields=[...footer.querySelectorAll('input')];let base=0;fields[1].oninput=()=>{const p=Number(fields[1].value)||0;fields[2].value=Math.max(0,base-p).toFixed(2);fields[3].value=Math.max(0,p-base).toFixed(2)};fields[2].oninput=()=>{fields[1].value=Math.max(0,base-Number(fields[2].value)).toFixed(2);fields[1].oninput()};fields[3].oninput=()=>{fields[1].value=(base+Number(fields[3].value)).toFixed(2);fields[1].oninput()};footer.querySelector('button').onclick=async e=>{const total=Number(fields[1].value);if(!fields[1].checkValidity()||fields[1].value==='')return;if(!confirm('Заменить общую оплату текущих заказов в производстве на '+fmt(total)+' ₽ и перераспределить сверху вниз? Завершённые и скрытые заказы не изменятся.'))return;const button=e.currentTarget;button.disabled=true;try{const {error}=await db.rpc('production_replace_total_paid',{p_total:total});if(error)status.textContent=error.message;else await accounts()}finally{button.disabled=false}};function totals(){let sum=0,paid=0,allSum=0,allPaid=0;for(const tr of body.rows){const v=k=>Number(tr.querySelector('[name='+k+']').value)||0;const amount=v('materials')+v('labor'),p=v('paid');tr.cells[4].textContent=fmt(amount);tr.cells[6].textContent=fmt(amount-p);allSum+=amount;allPaid+=p;if(tr.dataset.productionActive==='true'){sum+=amount;paid+=p}}root.querySelector('[data-all-total]').textContent='Итого по видимым заказам: к оплате '+fmt(allSum)+' ₽ · оплачено по заказам '+fmt(allPaid)+' ₽ · остаток '+fmt(allSum-allPaid)+' ₽ · нераспределённая переплата '+fmt(credit)+' ₽';base=sum;fields[0].value=sum.toFixed(2);fields[1].value=(paid+credit).toFixed(2);fields[1].oninput()}
+ root.innerHTML='<h2>Расчёты с производством</h2><table><thead><tr>'+['Заказ','Плановая готовность','Материалы, ₽','Производство, ₽','К оплате, ₽','Оплачено, ₽','Остаток, ₽'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody></tbody></table><p data-all-total style="font-weight:700"></p><p class="muted" style="font-weight:700">Итоги по всем видимым заказам, в том числе завершённым. Скрытые заказы не учитываются.</p><p data-total></p><p role="status"></p>';
+ const body=root.querySelector('tbody');const status=root.querySelector('[role=status]');const credit=Number(data.credit||0);const bar=document.createElement('form');bar.style.cssText='display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:14px;margin:12px 0;background:#e0edff;border-radius:10px;color:#172033';bar.innerHTML='<label style="font-weight:700">Добавить новую оплату, ₽<input name="amount" type="text" inputmode="decimal" placeholder="100 000" required style="display:block;width:200px;margin-top:6px;font-size:20px"></label><button class="btn primary" type="submit">Распределить оплату</button><button class="btn" type="button" data-credit>Распределить переплату</button>';root.querySelector('h2').after(bar);const summary=document.createElement('div');summary.style.cssText='padding:14px;background:#fff1c2;color:#172033;border-radius:10px;margin-bottom:12px;font-weight:700';summary.textContent='Нераспределённая переплата: '+credit.toLocaleString('ru-RU')+' ₽. Автоматически распределяется только на видимые текущие заказы в производстве с указанной стоимостью. Завершённые заказы можно корректировать вручную в строке.';bar.after(summary);
+  const pay=bar.querySelector('[type=submit]');const advance=bar.querySelector('[data-credit]');async function allocate(amount){if(moving)return;if(hasDraft()){status.textContent='Сначала нажмите «Сохранить всё» для изменённых сумм.';return;}moving=true;pay.disabled=advance.disabled=true;try{const {error}=await db.rpc('production_allocate_payment',{p_amount:amount});if(error)status.textContent=error.message;else {await accounts();const note=root.querySelector('[role=status]');if(note)note.textContent='Оплата распределена. Смотрите столбец «Оплачено» и остаток переплаты над таблицей.'}}finally{moving=false;pay.disabled=advance.disabled=false}}bar.onsubmit=async e=>{e.preventDefault();const raw=bar.elements.amount.value.replace(/\s/g,'').replace(',','.');const amount=Number(raw);if(!raw||!Number.isFinite(amount)||amount<=0||Math.abs(amount*100-Math.round(amount*100))>0.00001){status.textContent='Введите положительную сумму в рублях';return}if(confirm('Распределить '+amount.toLocaleString('ru-RU')+' ₽ между видимыми текущими заказами?'))await allocate(amount)};advance.onclick=()=>allocate(0);
+ const footer=root.querySelector('[data-total]');footer.style.cssText='display:flex;gap:12px;flex-wrap:wrap;align-items:end';
+ footer.innerHTML=['К оплате','Оплачено всего','Осталось','Переплата сверх стоимости'].map((label,i)=>'<label style="font-weight:700">'+label+'<input style="display:block;width:145px;font-size:16px" type="number" inputmode="decimal" min="0" max="999999999999" step="0.01" data-total-field="'+i+'" '+(i===0?'readonly':'')+'></label>').join('')+'<button class="btn primary" type="button" style="font-size:16px">Сохранить всё</button><span data-total-status style="width:100%;font-size:13px" role="status"></span>';
+ const fields=[...footer.querySelectorAll('input')],footerStatus=footer.querySelector('[data-total-status]');
+ const expectedOrders=data.account_orders||data.orders||[];
+ let desired=null,base=0,rowPaid=0;
+ function rowInputs(tr){return [...tr.querySelectorAll('input[name]')];}
+ function dirtyRows(){return [...body.rows].filter(tr=>rowInputs(tr).some(i=>i.value!==i.dataset.savedValue));}
+ function hasDraft(){return desired!==null||dirtyRows().length>0;}
+ const valid=i=>i.value!==''&&i.checkValidity()&&Number.isFinite(Number(i.value));
+ function pasteMoney(input){input.addEventListener('paste',event=>{const raw=event.clipboardData?.getData('text')?.trim().replace(/[\s\u00a0\u202f]/g,'').replace(',','.');if(raw&&/^\d+(?:\.\d{1,2})?$/.test(raw)){event.preventDefault();input.value=raw;input.dispatchEvent(new Event('input',{bubbles:true}));}});}
+ fields.slice(1).forEach(pasteMoney);
+ function readRows(){return [...body.rows].map(tr=>{const values={order_id:tr.dataset.orderId,active:tr.dataset.productionActive==='true'};for(const i of rowInputs(tr))values[i.name]=i.value===''?null:Number(i.value);return values;});}
+ function totals(){
+  const entries=readRows();
+  for(let i=0;i<entries.length;i++){const o=entries[i],tr=body.rows[i],cost=Number(o.materials||0)+Number(o.labor||0);tr.cells[4].textContent=fmt(cost);tr.cells[6].textContent=fmt(cost-Number(o.paid||0));}
+  const actual=visibleProductionTotals(entries,credit);
+  base=actual.cost;rowPaid=actual.paid;fields[0].value=base.toFixed(2);fields[1].value=desired===null?rowPaid.toFixed(2):desired;
+  const target=desired!==null&&valid(fields[1])?Number(fields[1].value):null;
+  const t=visibleProductionTotals(entries,credit,target);
+  fields[2].value=t.debt.toFixed(2);fields[3].value=t.excess.toFixed(2);
+  const draft=hasDraft();
+  root.querySelector('[data-all-total]').textContent=(draft?'Предварительный итог':'Итого')+' по видимым заказам: к оплате '+fmt(t.cost)+' ₽ · оплачено всего '+fmt(t.paid)+' ₽ · осталось '+fmt(t.debt)+' ₽ · переплата сверх стоимости '+fmt(t.excess)+' ₽'+(t.unallocated&&desired===null?' (не распределено '+fmt(t.unallocated)+' ₽)':'');
+  if(desired!==null&&!valid(fields[1])){fields[2].value='';fields[3].value='';}
+  const n=dirtyRows().length;
+  body.querySelectorAll('tr').forEach(tr=>tr.style.outline=dirtyRows().includes(tr)?'2px solid #d59b29':'');
+  footerStatus.textContent=draft?('Изменено строк: '+n+(desired!==null?' · установлена новая общая оплата':'')+'. Нажмите «Сохранить всё».'+(desired!==null?' Общая оплата будет перераспределена по текущим заказам; завершённые и скрытые сохранят свои оплаты, кроме внесённых вручную изменений.':'')):'Все изменения сохранены.';
+ }
+ fields[1].oninput=()=>{desired=fields[1].value;if(valid(fields[1])&&Math.abs(Number(desired)-rowPaid)<0.005)desired=null;totals();};
+ fields[2].oninput=()=>{if(!valid(fields[2]))return;desired=Math.max(0,base-Number(fields[2].value)).toFixed(2);totals();};
+ fields[3].oninput=()=>{if(!valid(fields[3]))return;desired=(base+Number(fields[3].value)).toFixed(2);totals();};
+ footer.querySelector('button').onclick=async e=>{
+  const button=e.currentTarget;if(moving||button.disabled)return;
+  const changed=dirtyRows();
+  if(!changed.length&&desired===null){footerStatus.textContent='Все изменения уже сохранены.';return;}
+  if(changed.some(tr=>rowInputs(tr).some(i=>!i.checkValidity()))||(desired!==null&&!valid(fields[1]))){footerStatus.textContent='Проверьте введённые суммы.';return;}
+  const target=desired===null?null:Number(fields[1].value);
+  const current=visibleProductionTotals(readRows(),credit);
+  if(target!==null&&target<current.protectedPaid){footerStatus.textContent='Общая оплата меньше оплаты завершённых и других неактивных заказов ('+fmt(current.protectedPaid)+' ₽). Исправьте их сумму в строках.';return;}
+  const changes=changed.map(tr=>{const values={order_id:tr.dataset.orderId};for(const i of rowInputs(tr))values[i.name]=i.value===''?null:Number(i.value);return values;});
+  moving=true;button.disabled=true;button.textContent='Сохранение…';
+  const enabled=[...root.querySelectorAll('input')].filter(i=>!i.disabled);enabled.forEach(i=>i.disabled=true);
+  try{
+   const {error}=await db.rpc('production_save_visible_accounts',{p_changes:changes,p_expected_orders:expectedOrders,p_expected_credit:credit,p_target:target});if(error)throw new Error(error.message);
+   await accounts();const note=root.querySelector('[data-total-status]');if(note)note.textContent='Все изменения сохранены.';
+  }catch(error){footerStatus.textContent='Не удалось сохранить: '+error.message;}
+  finally{moving=false;button.disabled=false;button.textContent='Сохранить всё';enabled.forEach(i=>i.disabled=false);}
+ };
 
- let visibilityBaseline=[];
- async function setHidden(o,hidden,button){
+  async function setHidden(o,hidden,button){
   if(moving)return;
-  if(visibilityBaseline.some(([input,value])=>input.value!==value)){status.textContent='Сначала сохраните или отмените изменённые суммы.';return;}
+  if(hasDraft()){status.textContent='Сначала нажмите «Сохранить всё» для изменённых сумм.';return;}
   if(hidden&&!confirm('Убрать заказ '+(o.order_no||o.title||'')+' из таблицы расчётов? Оплаты сохранятся, заказ можно вернуть.'))return;
   moving=true;button.disabled=true;
   try{const {data:changed,error}=await db.from('furniture_orders').update({production_accounts_hidden:hidden}).eq('id',o.id).select('id');
@@ -158,9 +179,10 @@
    await accounts();const note=root.querySelector('[role=status]');if(note)note.textContent=hidden?'Заказ убран из таблицы.':'Заказ возвращён в таблицу.';
   }catch(error){status.textContent=error.message;}finally{button.disabled=false;moving=false;}
  }
- for(const o of data.account_orders||data.orders||[]){const tr=body.insertRow();tr.dataset.productionActive=String(o.active!==false);const orderCell=tr.insertCell();const link=document.createElement('button');link.type='button';link.className='order-open';link.style.cssText='border:0;background:transparent;color:#174b88;text-align:left;font-weight:700;cursor:pointer;text-decoration:underline;padding:0';link.textContent=[o.order_no,o.title].filter(Boolean).join(' — ');link.onclick=()=>{if(typeof window.openFurnitureOrder==='function')window.openFurnitureOrder(o.id,false);};orderCell.append(link);if(o.stage){const stage=document.createElement('div');stage.className='small';stage.style.cssText='font-size:12px;color:#334155;margin-top:3px';stage.textContent=o.stage;orderCell.append(stage);}tr.insertCell().textContent=o.production_due?o.production_due.split('-').reverse().join('.'):'—';
- function field(k){const i=document.createElement('input');i.type='number';i.inputMode='decimal';i.min='0';i.max='999999999999.99';i.step='0.01';i.name=k;i.value=o[k]??'';i.oninput=totals;i.addEventListener('paste',event=>{const raw=event.clipboardData?.getData('text')?.trim().replace(/[\s\u00a0\u202f]/g,'').replace(',','.');if(raw&&/^\d+(?:\.\d{1,2})?$/.test(raw)){event.preventDefault();i.value=raw;totals();}});tr.insertCell().append(i)}
- field('materials');field('labor');tr.insertCell();field('paid');tr.insertCell();const b=document.createElement('button');b.className='btn';b.textContent='Сохранить';tr.insertCell().append(b);const hide=document.createElement('button');hide.type='button';hide.className='btn';hide.style.cssText='display:block;margin-top:8px;padding:5px 9px;font-size:12px;font-weight:700;white-space:nowrap;color:#8a2525;background:#fff;border:1px solid #c77b7b;border-radius:6px;cursor:pointer';hide.textContent='Убрать из таблицы';hide.onclick=()=>setHidden(o,true,hide);orderCell.append(hide);b.onclick=async()=>{const inputs=[...tr.querySelectorAll('input')];if(inputs.some(i=>!i.checkValidity())){status.textContent='Проверьте суммы';return}b.disabled=true;try{const values={order_id:o.id};for(const i of inputs)values[i.name]=i.value===''?null:Number(i.value);const {data:saved,error}=await db.from('production_settlements').upsert(values).select('order_id').single();if(error||!saved){status.textContent=error?.message||'Суммы не сохранены';}else{if(o.active!==false){const result=await db.rpc('production_allocate_payment',{p_amount:0});if(result.error){status.textContent='Сохранено, но переплата не распределена: '+result.error.message;return;}}await accounts();const note=root.querySelector('[role=status]');if(note)note.textContent='Суммы сохранены.';}}finally{b.disabled=false}}}
+ for(const o of data.account_orders||data.orders||[]){const tr=body.insertRow();tr.dataset.productionActive=String(o.active!==false);tr.dataset.orderId=String(o.id);const orderCell=tr.insertCell();const link=document.createElement('button');link.type='button';link.className='order-open';link.style.cssText='border:0;background:transparent;color:#174b88;text-align:left;font-weight:700;cursor:pointer;text-decoration:underline;padding:0';link.textContent=[o.order_no,o.title].filter(Boolean).join(' — ');link.onclick=()=>{if(typeof window.openFurnitureOrder==='function')window.openFurnitureOrder(o.id,false);};orderCell.append(link);if(o.stage){const stage=document.createElement('div');stage.className='small';stage.style.cssText='font-size:12px;color:#334155;margin-top:3px';stage.textContent=o.stage;orderCell.append(stage);}tr.insertCell().textContent=o.production_due?o.production_due.split('-').reverse().join('.'):'—';
+ function field(k){const i=document.createElement('input');i.type='number';i.inputMode='decimal';i.min='0';i.max='999999999999.99';i.step='0.01';i.name=k;i.value=o[k]??'';i.dataset.savedValue=i.value;i.oninput=totals;pasteMoney(i);tr.insertCell().append(i)}
+ field('materials');field('labor');tr.insertCell();field('paid');tr.insertCell();const hide=document.createElement('button');hide.type='button';hide.className='btn';hide.style.cssText='display:block;margin-top:8px;padding:5px 9px;font-size:12px;font-weight:700;white-space:nowrap;color:#8a2525;background:#fff;border:1px solid #c77b7b;border-radius:6px;cursor:pointer';hide.textContent='Убрать из таблицы';hide.onclick=()=>setHidden(o,true,hide);orderCell.append(hide);}
+
 
  const hiddenOrders=data.hidden_orders||[];
  const hiddenList=document.createElement('details');hiddenList.dataset.hiddenOrders='';hiddenList.open=hiddenOpen;hiddenList.style.cssText='margin:12px 0;padding:10px;border:1px solid #cbd5e1;border-radius:8px';
@@ -168,7 +190,7 @@
  for(const o of hiddenOrders){const line=document.createElement('div');line.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #e2e8f0';const name=document.createElement('span');name.textContent=[o.order_no,o.title,o.stage].filter(Boolean).join(' — ');const restore=document.createElement('button');restore.type='button';restore.className='btn';restore.textContent='Вернуть в таблицу';restore.onclick=()=>setHidden(o,false,restore);line.append(name,restore);hiddenList.append(line);}
  if(!hiddenOrders.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Нет скрытых заказов';hiddenList.append(empty);}
  root.querySelector('table').before(hiddenList,status);
- totals();visibilityBaseline=[...root.querySelectorAll('input')].map(input=>[input,input.value]);liveSync.remember(root);accountSnapshot=snapshot;root.scrollLeft=scroll;return true;
+ totals();liveSync.remember(root);accountSnapshot=snapshot;root.scrollLeft=scroll;return true;
  }
  function edit(id){
   const o=rows.find(x=>String(x.id)===id);if(!o)return;
