@@ -53,7 +53,7 @@ input,select,textarea{padding:10px 11px;border:1px solid #d6deea;border-radius:8
 .pipeline>.stage .pipeline-order-card{border-color:rgba(100,116,139,.25)}
 .stage-head{font-size:13px;font-weight:750;display:flex;justify-content:space-between;gap:8px;padding:3px 3px 8px}.deal{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;box-shadow:0 1px 2px #1522380a}.deal-title{font-weight:750;margin-bottom:6px}.deal-meta{font-size:12px;color:var(--muted);line-height:1.55}.deal-amount{font-weight:800;margin-top:8px}.deal-controls{display:flex;gap:7px;align-items:center;margin-top:10px}.deal-controls select{padding:7px;font-size:12px;min-width:0} .deal-controls button{padding:7px 9px;font-size:12px}.pipeline-order-source{margin-top:15px}.pipeline-order-pool{display:flex;gap:10px;flex-wrap:wrap;min-height:44px}.pipeline-order-card{background:#fff;border:1px solid #cbd7e8;border-radius:10px;padding:10px 12px;min-width:190px;max-width:260px;cursor:grab;box-shadow:0 1px 2px #1522380a}.pipeline-order-card:active{cursor:grabbing}
 .deadline-item{background:var(--deadline-bg,#fff);border-color:var(--deadline-border,#cbd7e8);transition:background-color 1.2s ease,border-color 1.2s ease,color 1.2s ease}.deadline-item .small{color:var(--deadline-text,var(--muted))}.pipeline-order-card b{display:block;margin-bottom:5px}.pipeline-order-card .small{line-height:1.45}.stage.drop-target{outline:2px dashed var(--blue);outline-offset:-4px;background:#e4edff}.pipeline-order-tag{display:inline-block;font-size:10px;font-weight:750;color:#3157b7;background:#edf2ff;border-radius:12px;padding:3px 7px;margin-bottom:6px}.pipeline-order-card.dragging{opacity:.45}
-.auth-wrap{position:fixed;inset:0;background:#f3f5f9;z-index:100;display:flex;align-items:center;justify-content:center;padding:18px}.auth-card{width:min(440px,100%);background:#fff;border:1px solid var(--line);border-radius:16px;padding:25px;box-shadow:0 12px 40px #15223812}.auth-card h2{margin:0 0 8px}.auth-card .field{margin-top:13px}.auth-actions{display:flex;justify-content:space-between;gap:10px;margin-top:18px}.auth-actions button{flex:1}
+.auth-wrap{position:fixed;inset:0;background:#f3f5f9;z-index:100;display:flex;align-items:center;justify-content:center;padding:18px}.auth-card{width:min(440px,100%);max-height:100%;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:25px;box-shadow:0 12px 40px #15223812}.auth-card input{font-size:16px}.auth-email-link{display:block;width:100%;margin-top:12px}.auth-code-form{border-top:1px solid var(--line);margin-top:15px;padding-top:12px}.auth-code-form[hidden]{display:none!important}.auth-code-form button{width:100%;margin-top:8px}@media(max-width:680px){.auth-wrap{padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}.auth-card{padding:19px}}.auth-card h2{margin:0 0 8px}.auth-card .field{margin-top:13px}.auth-actions{display:flex;justify-content:space-between;gap:10px;margin-top:18px}.auth-actions button{flex:1}
 .module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.module-item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
 @media(max-width:900px){.app{grid-template-columns:205px 1fr}.cards{grid-template-columns:repeat(2,1fr)}.content{padding:18px}}
 @media(max-width:680px){.app{display:block}.side{padding:9px;display:flex;flex-direction:row;overflow-x:auto;gap:4px;position:sticky;top:0;z-index:5}.logo{display:none}.navbtn{white-space:nowrap;width:auto;padding:10px}.top{padding:13px;min-height:55px}.top-right{font-size:12px}.content{padding:15px 11px}.head{align-items:flex-start}h1{font-size:23px}.cards{gap:8px}.card{padding:13px}.num{font-size:24px}.grid{grid-template-columns:1fr}.wide{grid-column:auto}.module-grid{grid-template-columns:1fr}}
@@ -408,7 +408,7 @@ input,select,textarea{padding:10px 11px;border:1px solid #d6deea;border-radius:8
 <section id="settings" class="hidden"><h1>Настройки</h1><div class="module-grid"><div class="module-item"><b>Валюта</b><p>Российский рубль (₽)</p></div><div class="module-item"><b>Единицы измерения</b><p>Миллиметры (мм)</p></div><div class="module-item"><b>Формат листа</b><p>2800 × 2070 мм</p></div><div class="module-item"><b>Материалы по умолчанию</b><p>ЛДСП 16 мм · ЛМДФ 16 мм · ХДФ 3 мм · кромка 0,8 мм</p></div></div></section>
 </div></main></div>
 
-<div class="auth-wrap" id="authGate"><div class="auth-card"><h2>Мастер мебельщик</h2><p class="muted">Вход в CRM и облачную базу</p><form id="authForm" method="post" autocomplete="on"><label class="field">Email<input id="authEmail" name="username" type="email" required autocomplete="username" autocapitalize="none" spellcheck="false"></label><label class="field">Пароль<input id="authPassword" name="password" type="password" required minlength="6" autocomplete="current-password"></label><div class="auth-actions"><button type="button" class="btn" onclick="signUp()">Создать аккаунт</button><button type="submit" class="btn primary">Войти</button></div><p id="authMessage" class="muted" aria-live="polite"></p><button id="authRetry" type="button" class="btn" hidden>Повторить подключение без пароля</button></form></div></div>
+<div class="auth-wrap" id="authGate"><div class="auth-card"><h2>Мастер мебельщик</h2><p class="muted">Вход в CRM и облачную базу</p><form id="authForm" method="post" autocomplete="on"><label class="field">Email<input id="authEmail" name="username" type="email" required autocomplete="username" autocapitalize="none" spellcheck="false"></label><label class="field">Пароль<input id="authPassword" name="password" type="password" required minlength="6" autocomplete="current-password"></label><div class="auth-actions"><button type="button" class="btn" onclick="signUp()">Создать аккаунт</button><button type="submit" class="btn primary">Войти</button></div><button id="authEmailLink" type="button" class="btn auth-email-link">Войти без пароля по почте</button><p id="authMessage" class="muted" aria-live="polite"></p><button id="authRetry" type="button" class="btn" hidden>Повторить подключение без пароля</button></form><form id="authCodeForm" class="auth-code-form" hidden><p class="muted">Вставьте код из письма или скопируйте ссылку входа из письма сюда, не открывая её в Safari.</p><label class="field">Код или ссылка из письма<input id="authEmailCode" type="text" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required></label><button type="submit" class="btn primary">Подтвердить вход</button></form></div></div>
 
 <div class="modal" id="clientModal"><div class="dialog"><h2 id="clientModalTitle">Карточка клиента</h2><form id="clientForm"><input type="hidden" name="id"><div class="grid">
 <label class="field wide">ФИО / Компания *<input name="full_name" required></label>
@@ -434,7 +434,8 @@ input,select,textarea{padding:10px 11px;border:1px solid #d6deea;border-radius:8
 <script>
 const SUPABASE_URL='https://zxgkodaeynzcprhnymee.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_-vLSsEdL_fmBciXRltuNEg_xcR77onn';
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+if(!window.supabase){document.getElementById('authMessage').textContent='Не удалось загрузить модуль входа. Проверьте интернет и повторите подключение.';const retry=document.getElementById('authRetry');retry.hidden=false;retry.onclick=()=>location.reload();throw new Error('Supabase client unavailable');}
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 window.crmDb=db;
 const stages=['Просчёт','Договор и оплата','Замер','Проектирование','Согласование','Производство','Монтаж','Рекламации'];
 const tabNames={home:'Обзор',clients:'Клиенты',leads:'Воронка продаж',orders:'Заказы',calendar:'Календарь',measure:'Замеры и проекты',calc:'Расчёты',suppliers:'Поставщики',production:'Производство',team:'Сотрудники',settings:'Настройки'};
@@ -444,64 +445,71 @@ function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function money(v){return Number(v||0).toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';}
 function setAuthMessage(t,isError=false){$('authMessage').textContent=t;$('authMessage').className=isError?'error':'muted';}
 async function signUp(){const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||password.length<6){setAuthMessage('Укажи email и пароль не короче 6 символов.',true);return;}const {error}=await db.auth.signUp({email,password});setAuthMessage(error?error.message:'Аккаунт создан. Если подтверждение отключено, теперь можно войти. Если включено — проверь почту.',!!error);}
-async function signOut(){await db.auth.signOut();location.reload();}
-window.__crmAuthenticated = false;
+let authBusy=false,authInit=null,authEpoch=0,signingOut=false;
+function persistDeviceSession(){try{if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});}catch(e){}}
+async function signOut(){signingOut=true;authEpoch++;window.__crmAuthenticated=false;const {error}=await db.auth.signOut({scope:'local'});if(error){signingOut=false;window.__crmAuthenticated=true;alert('Не удалось завершить выход: '+error.message);return;}location.reload();}
+window.__crmAuthenticated=false;
+function loginEmail(){const input=$('authEmail');const email=input.value.trim();if(!email||!input.checkValidity()){setAuthMessage('Введите электронную почту вашего аккаунта.',true);input.focus();return null;}return email;}
+function emailProof(value,email){
+ const raw=String(value||'').trim();
+ if(/^\d{6,10}$/.test(raw))return {email,token:raw,type:'email'};
+ let url;try{url=new URL(raw);}catch(e){throw new Error('Вставьте код или ссылку из письма.');}
+ if(url.origin!==new URL(SUPABASE_URL).origin||url.pathname!=='/auth/v1/verify'||!['magiclink','email'].includes(url.searchParams.get('type')))throw new Error('Это не ссылка входа в нашу CRM. Скопируйте новую ссылку из письма.');
+ const token=url.searchParams.get('token_hash')||url.searchParams.get('token');
+ if(!token||token.length>512||/\s/.test(token))throw new Error('Ссылка входа неполная. Скопируйте её целиком.');
+ return {token_hash:token,type:'email'};
+}
+async function completeLogin(data){if(!data?.session)throw new Error('Не получена активная сессия.');persistDeviceSession();$('authPassword').value='';$('authEmailCode').value='';$('authCodeForm').hidden=true;if(authInit)await authInit;await initApp(data.session);}
+async function authAction(button,label,work){if(authBusy||signingOut)return;authBusy=true;const old=button?.textContent;if(button){button.disabled=true;button.textContent=label;}try{await work();}catch(err){setAuthMessage('Не удалось войти: '+(err?.message||String(err)),true);}finally{authBusy=false;if(button){button.disabled=false;button.textContent=old;}}}
 $('authForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const form=e.currentTarget;
-  const submitButton=form.querySelector('button[type="submit"],button:not([type])');
-  const email=$('authEmail').value.trim();
-  const password=$('authPassword').value;
-  if(!email||!password){setAuthMessage('Укажи email и пароль.',true);return;}
-  if(submitButton){submitButton.disabled=true;submitButton.textContent='Входим…';}
-  setAuthMessage('Проверяем данные…');
-  try{
-    const {data,error}=await db.auth.signInWithPassword({email,password});
-    if(error){setAuthMessage('Не удалось войти: '+error.message,true);return;}
-    if(!data?.session){setAuthMessage('Вход не завершён: Supabase не вернул активную сессию.',true);return;}
-    await initApp();
-  }catch(err){
-    console.error('CRM sign-in error:',err);
-    setAuthMessage('Ошибка подключения при входе: '+(err?.message||String(err)),true);
-  }finally{
-    if(submitButton){submitButton.disabled=false;submitButton.textContent='Войти';}
-  }
+ e.preventDefault();const email=loginEmail(),password=$('authPassword').value;if(!email)return;if(!password){setAuthMessage('Введите пароль или выберите вход по почте.',true);return;}
+ await authAction(e.currentTarget.querySelector('button[type="submit"]'),'Входим…',async()=>{setAuthMessage('Проверяем данные…');const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await completeLogin(data);});
+});
+$('authEmailLink').addEventListener('click',async()=>{
+ const email=loginEmail();if(!email)return;
+ await authAction($('authEmailLink'),'Отправляем письмо…',async()=>{
+  const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:'https://propovar1985-hash.github.io/-Crm-manager/'}});
+  if(error)throw error;$('authCodeForm').hidden=false;setAuthMessage('Письмо запрошено. Проверьте почту и папку «Спам». На iPhone можно скопировать ссылку входа из письма и вставить её в поле ниже.');
+ });
+});
+$('authCodeForm').addEventListener('submit',async e=>{
+ e.preventDefault();const email=loginEmail();if(!email)return;
+ await authAction(e.currentTarget.querySelector('button[type="submit"]'),'Подтверждаем…',async()=>{
+  const params=emailProof($('authEmailCode').value,email);const {data,error}=await db.auth.verifyOtp(params);if(error)throw error;await completeLogin(data);
+ });
 });
 $('authRetry').addEventListener('click',()=>initApp());
-async function initApp(){
-  $('authRetry').hidden=true;
-  setAuthMessage('Проверяем сохранённый вход…');
+function initApp(knownSession=null){
+ if(signingOut||window.__crmAuthenticated)return Promise.resolve();
+ if(authInit)return authInit;
+ const epoch=authEpoch;
+ authInit=(async()=>{
+  $('authRetry').hidden=true;setAuthMessage('Проверяем сохранённый вход…');
   try{
-    const {data:{session},error}=await db.auth.getSession();
-    if(error)throw error;
-    if(!session){
-      setAuthMessage('');
-      window.__crmAuthenticated=false;
-      $('authGate').style.display='flex';
-      return;
-    }
-    window.__crmAuthenticated=false;
-    $('authGate').style.display='flex';
-    const {data:roleData,error:roleError}=await db.rpc('production_portal_v2');
-    if(roleError||typeof roleData?.admin!=='boolean')throw new Error('Не удалось подтвердить права доступа.');
-    if(!roleData.admin){location.replace('./production-employee.html?v=29');return;}
-    window.__crmAuthenticated=true;
-    $('authGate').style.display='none';
-    $('userEmail').textContent=session.user.email||'';
-    await Promise.all([loadClients(),loadDeals()]);
-    // После успешной авторизации всегда открываем основную рабочую страницу — воронку продаж.
-    tab('leads');
-    $('connectionState').textContent='Подключено к Supabase. Клиенты и сделки сохраняются в облачной базе.';
-    window.dispatchEvent(new CustomEvent('crm:authenticated'));
-    if (typeof window.initOrdersModule === 'function') window.initOrdersModule();
+   let session=knownSession;if(!session){const {data,error}=await db.auth.getSession();if(error)throw error;session=data?.session;}
+   if(epoch!==authEpoch||signingOut)return;
+   if(!session){window.__crmAuthenticated=false;$('authGate').style.display='flex';if($('authCodeForm').hidden)setAuthMessage('');return;}
+   const {data:roleData,error:roleError}=await db.rpc('production_portal_v2');
+   if(epoch!==authEpoch||signingOut)return;
+   if(roleError||typeof roleData?.admin!=='boolean')throw new Error('Не удалось подтвердить права доступа. '+(roleError?.message||''));
+   if(!roleData.admin){location.replace('./production-employee.html?v=29');return;}
+   window.__crmAuthenticated=true;$('authGate').style.display='none';$('userEmail').textContent=session.user.email||'';
+   setAuthMessage('');
+   $('connectionState').textContent='Подключено к Supabase. Клиенты и сделки сохраняются в облачной базе.';
+   try{tab('leads');await Promise.all([loadClients(),loadDeals()]);if(epoch===authEpoch&&window.__crmAuthenticated&& !$('leads').classList.contains('hidden'))renderDeals();}catch(err){console.warn('CRM data loading:',err);$('connectionState').textContent='Вход сохранён. Не удалось загрузить часть данных — повторите подключение к интернету.';}
+   if(epoch===authEpoch&&window.__crmAuthenticated){try{window.dispatchEvent(new CustomEvent('crm:authenticated'));if(typeof window.initOrdersModule==='function')window.initOrdersModule();}catch(err){console.warn('CRM module initialization:',err);}}
   }catch(err){
-    console.error('CRM initialization error:',err);
-    window.__crmAuthenticated=false;
-    setAuthMessage('Не удалось открыть CRM: '+(err?.message||String(err))+'. Попробуйте повторить подключение без ввода пароля.',true);
-    $('authRetry').hidden=false;
-    $('authGate').style.display='flex';
+   if(epoch!==authEpoch||signingOut)return;
+   console.warn('CRM session initialization failed');window.__crmAuthenticated=false;
+   setAuthMessage('Не удалось открыть CRM: '+(err?.message||String(err))+'. Повторите подключение без пароля.',true);$('authRetry').hidden=false;$('authGate').style.display='flex';
   }
+ })().finally(()=>{authInit=null;});
+ return authInit;
 }
+function retrySavedSession(){if(!signingOut&&!authBusy&&!window.__crmAuthenticated&&!document.hidden&&$('authCodeForm').hidden)initApp();}
+window.addEventListener('online',retrySavedSession);
+window.addEventListener('pageshow',retrySavedSession);
+document.addEventListener('visibilitychange',retrySavedSession);
 function tab(id){Object.keys(tabNames).forEach(k=>{const section=$(k);if(section)section.classList.toggle('hidden',k!==id);});document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if($('where'))$('where').textContent=tabNames[id]||id;if(id==='clients')renderClients();if(id==='leads'){renderDeals();if(window.__crmAuthenticated)window.crmOrderNumbers.refresh(db).catch(e=>console.warn(e.message));}}
 document.querySelectorAll('.navbtn[data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
 async function loadClients(){const {data,error}=await db.from('clients').select('*').order('created_at',{ascending:false});if(error){$('connectionState').textContent='Ошибка загрузки клиентов: '+error.message;return;}clients=data||[];renderClients();updateDashboard();fillClientOptions();}
@@ -645,7 +653,10 @@ function editDeal(id){const d=deals.find(x=>x.id===id);if(d)showDealForm(d);}
 async function moveDeal(id,stage){const {error}=await db.from('crm_deals').update({stage,updated_at:new Date().toISOString()}).eq('id',id);if(error){alert('Не удалось изменить этап: '+error.message);return;}await loadDeals();}
 async function removeDeal(id){if(!confirm('Удалить сделку?'))return;const {error}=await db.from('crm_deals').delete().eq('id',id);if(error){alert('Ошибка удаления: '+error.message);return;}await loadDeals();}
 function updateDashboard(){$('clientCount').textContent=clients.length;$('dealCount').textContent=deals.length;$('newDealCount').textContent=deals.filter(d=>d.stage===stages[0]).length;}
-db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')$('authGate').style.display='flex';});
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==='SIGNED_OUT'){authEpoch++;window.__crmAuthenticated=false;$('authGate').style.display='flex';$('authRetry').hidden=true;setAuthMessage('Сеанс завершён. Войдите по паролю или по почте.');return;}
+ if((event==='SIGNED_IN'||event==='TOKEN_REFRESHED')&&session&&!authBusy&&!window.__crmAuthenticated&&!signingOut)setTimeout(()=>initApp(session),0);
+});
 initApp();
 </script>
 <script src="./crm-enhancements.js"></script>
