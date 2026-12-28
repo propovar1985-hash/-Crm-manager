@@ -1,4 +1,4 @@
-const CACHE='master-mebelshchik-shell-v2';
+const CACHE='master-mebelshchik-shell-v3';
 const ROOT=new URL('./',self.registration.scope).href;
 const INDEX=new URL('index.html',ROOT).href;
 const SHELL=[ROOT,INDEX,new URL('manifest.webmanifest',ROOT).href,new URL('assets/app-icon.svg',ROOT).href];
@@ -14,7 +14,7 @@ self.addEventListener('fetch',event=>{
  event.respondWith((async()=>{
   const cache=await caches.open(CACHE);
   try{
-   const response=await fetch(request,{cache:'no-cache'});
+   const response=await fetch(request,{cache:navigation?'reload':'no-cache'});
    if(response.ok&&cacheable){try{await cache.put(cacheKey,response.clone());}catch(e){}}
    return response;
   }catch(error){
