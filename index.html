@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="./assets/app-icon-167.png" sizes="167x167">
 <link rel="apple-touch-icon" href="./assets/app-icon-152.png" sizes="152x152">
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-2.121.0.js"></script><script src="./crm-login-network.js"></script>
 <script src="./crm-document-links.js?v=1"></script>
 <script src="./crm-order-numbers.js?v=1"></script>
 <!-- Three.js загружается по запросу только при открытии 3D-конструктора -->
@@ -437,7 +437,7 @@ input,select,textarea{padding:10px 11px;border:1px solid #d6deea;border-radius:8
 const SUPABASE_URL='https://zxgkodaeynzcprhnymee.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_-vLSsEdL_fmBciXRltuNEg_xcR77onn';
 if(!window.supabase){document.getElementById('authMessage').textContent='Не удалось загрузить модуль входа. Проверьте интернет и повторите подключение.';const retry=document.getElementById('authRetry');retry.hidden=false;retry.onclick=()=>location.reload();throw new Error('Supabase client unavailable');}
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{global:{fetch:window.crmLoginFetch},auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 window.crmDb=db;
 const stages=['Просчёт','Договор и оплата','Замер','Проектирование','Согласование','Производство','Монтаж','Рекламации'];
 const tabNames={home:'Обзор',clients:'Клиенты',leads:'Воронка продаж',orders:'Заказы',calendar:'Календарь',measure:'Замеры и проекты',calc:'Расчёты',suppliers:'Поставщики',production:'Производство',team:'Сотрудники',settings:'Настройки'};
@@ -462,7 +462,7 @@ function emailProof(value,email){
  return {token_hash:token,type:'email'};
 }
 async function completeLogin(data){if(!data?.session)throw new Error('Не получена активная сессия.');persistDeviceSession();$('authPassword').value='';$('authEmailCode').value='';$('authCodeForm').hidden=true;if(authInit)await authInit;await initApp(data.session);}
-async function authAction(button,label,work){if(authBusy||signingOut)return;authBusy=true;const old=button?.textContent;if(button){button.disabled=true;button.textContent=label;}try{await work();}catch(err){setAuthMessage('Не удалось войти: '+(err?.message||String(err)),true);}finally{authBusy=false;if(button){button.disabled=false;button.textContent=old;}}}
+async function authAction(button,label,work){if(authBusy||signingOut)return;authBusy=true;const old=button?.textContent;if(button){button.disabled=true;button.textContent=label;}try{await work();}catch(err){setAuthMessage('Не удалось войти: '+crmLoginMessage(err),true);}finally{authBusy=false;if(button){button.disabled=false;button.textContent=old;}}}
 $('authForm').addEventListener('submit',async e=>{
  e.preventDefault();const email=loginEmail(),password=$('authPassword').value;if(!email)return;if(!password){setAuthMessage('Введите пароль или выберите вход по почте.',true);return;}
  await authAction(e.currentTarget.querySelector('button[type="submit"]'),'Входим…',async()=>{setAuthMessage('Проверяем данные…');const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await completeLogin(data);});
@@ -503,7 +503,7 @@ function initApp(knownSession=null){
   }catch(err){
    if(epoch!==authEpoch||signingOut)return;
    console.warn('CRM session initialization failed');window.__crmAuthenticated=false;
-   setAuthMessage('Не удалось открыть CRM: '+(err?.message||String(err))+'. Повторите подключение без пароля.',true);$('authRetry').hidden=false;$('authGate').style.display='flex';
+   setAuthMessage('Не удалось открыть CRM: '+crmLoginMessage(err)+'. Повторите подключение без пароля.',true);$('authRetry').hidden=false;$('authGate').style.display='flex';
   }
  })().finally(()=>{authInit=null;});
  return authInit;
